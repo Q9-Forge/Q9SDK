@@ -17,11 +17,11 @@
 
 | ✓ | Task | Who | PR |
 |:-:|---|---|---|
-| ⬜ | Bring the kernel branch `work/pi400-native` onto `main` (keep #70–#74) |  | Q9-OS #75, Q9-Tools #21 (reviewed, ready to merge) |
+| ✅ | Bring the kernel branch `work/pi400-native` onto `main` (keep #70–#74) |  | Q9-OS #75, Q9-Tools #21 |
 | ⬜ | Kernel: link accounting | Boisy |  |
 | ⬜ | Kernel: exit does not release explicit links (after the common base) |  |  |
-| ⬜ | Packager: accept 128-bit literal loads (reloc 299) |  | Q9-OS #75 (reviewed, ready to merge) |
-| ⬜ | Check `MODULE_FORMAT.md`/`ABI.md` against the loader and the linkers |  | Q9-OS #75 (reviewed, ready to merge) |
+| ✅ | Packager: accept 128-bit literal loads (reloc 299) |  | Q9-OS #75 |
+| ✅ | Check `MODULE_FORMAT.md`/`ABI.md` against the loader and the linkers |  | Q9-OS #75 |
 | ⬜ | Q9-Flux and `q9boot.elf` supply memory ranges for the new kernel | afoe |  |
 | ✅ | Mixed QCC/clang ABI test (baseline 5 of 38) | afoe | Q9-QCC #58 |
 | ✅ | QCC sources: fixed-width types instead of `long` (before LP64) | afoe | Q9-QCC #59 |
