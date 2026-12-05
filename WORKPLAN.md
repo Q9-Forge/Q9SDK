@@ -49,7 +49,7 @@
 | ✅ | qr68k: stream sources, output blocks (42.1 MB → 6.1 MB) | afoe | Q9-QCC #62 |
 | ✅ | ql68k: input/output in blocks (7.6 MB → 1.7 MB) | afoe | Q9-QCC #63 |
 | ✅ | qcpp: source/pool in 8 KiB blocks (4.1 MB → 1.6 MB) | afoe | Q9-QCC #64 |
-| ⬜ | Memory use of the tools: verify full chain on the Q9 target | afoe |  |
+| ✅ | Memory use of the tools: verify full chain on the Q9 target (16 MiB 68030: `ql68.c` byte-identical) | afoe | Q9-QCC #60–#64 |
 | ⬜ | Decide the open calling-convention questions (`tc_` prefix, `static`, fallback mode) | afoe |  |
 | ⬜ | One calling convention, remove the adapters | afoe |  |
 | ⬜ | Tools red/yellow: `events`, `mdir`/`devs`/`procs`, `mbr`, `ident`, MEDIA `-?` | afoe |  |
