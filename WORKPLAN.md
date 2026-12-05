@@ -22,7 +22,7 @@
 | ⬜ | Check `MODULE_FORMAT.md`/`ABI.md` against the loader and the linkers |  |  |
 | ⬜ | Q9-Flux and `q9boot.elf` supply memory ranges for the new kernel | afoe |  |
 | ✅ | Mixed QCC/clang ABI test (baseline 5 of 38) | afoe | Q9-QCC #58 |
-| ⬜ | QCC sources: fixed-width types instead of `long` (before LP64) | afoe |  |
+| ✅ | QCC sources: fixed-width types instead of `long` (before LP64) | afoe | Q9-QCC #59 |
 | ⬜ | QCC: data model per target, qcir in LP64 mode for ARM64 only | afoe |  |
 | ⬜ | QCC: `long` = 8 bytes, structure layout (bugs 24, 27) | afoe |  |
 | ⬜ | QCC: `long long`/`double` in registers (bugs 27, 32) | afoe |  |
@@ -37,6 +37,7 @@
 
 | ✓ | Task | Who | PR |
 |:-:|---|---|---|
+| ✅ | qir68k: IR table in blocks, no line limit (10.8 MB → 0.8 MB) | afoe | Q9-QCC #60 |
 | ⬜ | Memory use of the tools (`qr68k` 42 MB → runs on the Q9) | afoe |  |
 | ⬜ | Decide the open calling-convention questions (`tc_` prefix, `static`, fallback mode) | afoe |  |
 | ⬜ | One calling convention, remove the adapters | afoe |  |
