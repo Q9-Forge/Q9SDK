@@ -29,7 +29,8 @@
 | ✅ | QCC: `long` = 8 bytes, structure layout (bugs 24, 27) | afoe | Q9-QCC branch `feature/arm64-lp64` (not merged) |
 | ✅ | QCC: `long long`/`double` in registers (bugs 27, 32) | afoe | Q9-QCC branch `feature/arm64-lp64` (not merged) |
 | ⬜ | QCC: extend narrow parameters, signed `char`/`short` (bugs 15, 36) | afoe |  |
-| ✅ | QCC: structures by value (bug 22) | afoe | Q9-QCC branch `feature/arm64-lp64` (not merged) |
+| ✅ | QCC: structures by value in calls and returns (AAPCS64) | afoe | Q9-QCC branch `feature/arm64-lp64` (not merged) |
+| ⬜ | QCC: structure assignment through a pointer or an index, all backends (bug 22, silent) | afoe |  |
 | ✅ | QCC: variadic calls (bug 33) | afoe | Q9-QCC branch `feature/arm64-lp64` (not merged) |
 | ✅ | QCC: initialized pointers (bugs 34, 35) | afoe | Q9-QCC branch `feature/arm64-lp64` (not merged) |
 | ✅ | `size_t`, `ptrdiff_t`, `intptr_t` with 64 bits on ARM64 (Q9-DEFS) | afoe | Q9-QCC branch `feature/arm64-lp64` (not merged) |
