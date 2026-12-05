@@ -44,9 +44,10 @@
 | ✓ | Task | Who | PR |
 |:-:|---|---|---|
 | ✅ | qir68k: IR table in blocks, no line limit (10.8 MB → 0.8 MB) | afoe | Q9-QCC #60 |
-| ⬜ | qir68k: stream per function (two passes, arena reset per function) |  |  |
+| ✅ | qir68k: stream per function (two passes, arena reset per function) |  | Q9-QCC #61 |
 | ⬜ | qir68k: fixed-width types instead of `long` (missed in Q9-QCC #59; after the streaming) | afoe |  |
-| ⬜ | Memory use of the tools (`qr68k` 42 MB → runs on the Q9) | afoe |  |
+| ✅ | qr68k: stream sources, output blocks (42.1 MB → 6.1 MB) | afoe | Q9-QCC #62 |
+| ⬜ | Memory use of the tools (`ql68k`, `qcpp` → runs on the Q9) | afoe |  |
 | ⬜ | Decide the open calling-convention questions (`tc_` prefix, `static`, fallback mode) | afoe |  |
 | ⬜ | One calling convention, remove the adapters | afoe |  |
 | ⬜ | Tools red/yellow: `events`, `mdir`/`devs`/`procs`, `mbr`, `ident`, MEDIA `-?` | afoe |  |
