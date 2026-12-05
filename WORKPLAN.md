@@ -8,7 +8,7 @@
 | ✅ | No `long`, layout rules for external formats | afoe | Q9SDK #18 |
 | ⬜ | Line ends in files: decide LF or CR | afoe |  |
 | ⬜ | C library: `assert.h`, `_os_setcrc`, `_os_gs_fdaddr`, `_os_getime`, `sethostname` | afoe |  |
-| ⬜ | QCC: signed/unsigned `char` and `short` in the IR, all backends (bug 15; ARM64 bug 36) | afoe |  |
+| ✅ | QCC: signed/unsigned `char` and `short` in the IR, all backends (bug 15; ARM64 bug 36) | afoe | Q9-QCC branch `feature/arm64-lp64` (not merged) |
 | ⬜ | QCC: `float` as a real 4-byte type (arithmetic stays `double`) | afoe |  |
 | ⬜ | Network: RPC client (phase E) |  |  |
 | ⬜ | Start and function test of all tools as a script in the repository |  |  |
@@ -17,18 +17,18 @@
 
 | ✓ | Task | Who | PR |
 |:-:|---|---|---|
-| ⬜ | Bring the kernel branch `work/pi400-native` onto `main` (keep #70–#74) |  |  |
+| ⬜ | Bring the kernel branch `work/pi400-native` onto `main` (keep #70–#74) |  | Q9-OS #75, Q9-Tools #21 (reviewed, ready to merge) |
 | ⬜ | Kernel: link accounting | Boisy |  |
 | ⬜ | Kernel: exit does not release explicit links (after the common base) |  |  |
-| ⬜ | Packager: accept 128-bit literal loads (reloc 299) |  |  |
-| ⬜ | Check `MODULE_FORMAT.md`/`ABI.md` against the loader and the linkers |  |  |
+| ⬜ | Packager: accept 128-bit literal loads (reloc 299) |  | Q9-OS #75 (reviewed, ready to merge) |
+| ⬜ | Check `MODULE_FORMAT.md`/`ABI.md` against the loader and the linkers |  | Q9-OS #75 (reviewed, ready to merge) |
 | ⬜ | Q9-Flux and `q9boot.elf` supply memory ranges for the new kernel | afoe |  |
 | ✅ | Mixed QCC/clang ABI test (baseline 5 of 38) | afoe | Q9-QCC #58 |
 | ✅ | QCC sources: fixed-width types instead of `long` (before LP64) | afoe | Q9-QCC #59 |
 | ✅ | QCC: data model per target, qcir in LP64 mode for ARM64 only | afoe | Q9-QCC branch `feature/arm64-lp64` (not merged) |
 | ✅ | QCC: `long` = 8 bytes, structure layout (bugs 24, 27) | afoe | Q9-QCC branch `feature/arm64-lp64` (not merged) |
 | ✅ | QCC: `long long`/`double` in registers (bugs 27, 32) | afoe | Q9-QCC branch `feature/arm64-lp64` (not merged) |
-| ⬜ | QCC: extend narrow parameters, signed `char`/`short` (bugs 15, 36) | afoe |  |
+| ✅ | QCC: extend narrow parameters, signed `char`/`short` (bugs 15, 36) | afoe | Q9-QCC branch `feature/arm64-lp64` (not merged) |
 | ✅ | QCC: structures by value in calls and returns (AAPCS64) | afoe | Q9-QCC branch `feature/arm64-lp64` (not merged) |
 | ✅ | QCC: structure assignment through a pointer or an index, all backends (bug 22, silent) | afoe | Q9-QCC #66 |
 | ✅ | QCC: variadic calls (bug 33) | afoe | Q9-QCC branch `feature/arm64-lp64` (not merged) |
