@@ -45,7 +45,7 @@
 |:-:|---|---|---|
 | ✅ | qir68k: IR table in blocks, no line limit (10.8 MB → 0.8 MB) | afoe | Q9-QCC #60 |
 | ✅ | qir68k: stream per function (two passes, arena reset per function) |  | Q9-QCC #61 |
-| ⬜ | qir68k: fixed-width types instead of `long` (missed in Q9-QCC #59; after the streaming) | afoe |  |
+| ✅ | qir68k: fixed-width types instead of `long` (missed in Q9-QCC #59; after the streaming) | afoe | Q9-QCC #65 |
 | ✅ | qr68k: stream sources, output blocks (42.1 MB → 6.1 MB) | afoe | Q9-QCC #62 |
 | ✅ | ql68k: input/output in blocks (7.6 MB → 1.7 MB) | afoe | Q9-QCC #63 |
 | ✅ | qcpp: source/pool in 8 KiB blocks (4.1 MB → 1.6 MB) | afoe | Q9-QCC #64 |
