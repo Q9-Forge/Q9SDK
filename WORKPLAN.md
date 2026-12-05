@@ -17,11 +17,16 @@
 
 | ✓ | Task | Who | PR |
 |:-:|---|---|---|
-| ✅ | Bring the kernel branch `work/pi400-native` onto `main` (keep #70–#74) |  | Q9-OS #75, Q9-Tools #21 |
+| ✅ | Shared relocatable ARM64 kernel (Pi 400 and QEMU byte-identical) and loader boot-environment contract | Boisy | Q9-OS #75 |
+| ✅ | Raw `q9boot` bootfile format, Pi 400 SD/FAT32 bootstrap (`q9pi400.img`), disk commands in `/dd/CMDS` | Boisy | Q9-OS #75, Q9-Tools #21 |
+| ✅ | Pi 400 native drivers: framebuffer, USB keyboard, SD/FAT32 (hardware validation pending) | Boisy | Q9-OS #75 |
+| ✅ | Interactive ARM64 user-process debugger (hardware breakpoints, single-step, FP/SIMD state) | Boisy | Q9-OS #75, Q9-Tools #21 |
+| ✅ | ARM64 tool runtime expansion, command manifest (`commands.json`), bootfile `ident` & memory reporting | Boisy | Q9-Tools #21 |
+| ✅ | Bring the kernel branch `work/pi400-native` onto `main` (keep #70–#74) | Boisy | Q9-OS #75, Q9-Tools #21 |
 | ⬜ | Kernel: link accounting | Boisy |  |
-| ⬜ | Kernel: exit does not release explicit links (after the common base) |  |  |
-| ✅ | Packager: accept 128-bit literal loads (reloc 299) |  | Q9-OS #75 |
-| ✅ | Check `MODULE_FORMAT.md`/`ABI.md` against the loader and the linkers |  | Q9-OS #75 |
+| ⬜ | Kernel: exit does not release explicit links (after the common base) | Boisy |  |
+| ✅ | Packager: accept 128-bit literal loads (reloc 299) | Boisy | Q9-OS #75 |
+| ✅ | Check `MODULE_FORMAT.md`/`ABI.md` against the loader and the linkers | Boisy | Q9-OS #75 |
 | ✅ | Q9-Flux and `q9boot.elf` supply memory ranges for the new kernel | afoe | Q9-OS #77, Q9-Flux #8 |
 | ✅ | Mixed QCC/clang ABI test (baseline 5 of 38) | afoe | Q9-QCC #58 |
 | ✅ | QCC sources: fixed-width types instead of `long` (before LP64) | afoe | Q9-QCC #59 |
@@ -44,7 +49,7 @@
 | ✓ | Task | Who | PR |
 |:-:|---|---|---|
 | ✅ | qir68k: IR table in blocks, no line limit (10.8 MB → 0.8 MB) | afoe | Q9-QCC #60 |
-| ✅ | qir68k: stream per function (two passes, arena reset per function) |  | Q9-QCC #61 |
+| ✅ | qir68k: stream per function (two passes, arena reset per function) | afoe | Q9-QCC #61 |
 | ✅ | qir68k: fixed-width types instead of `long` (missed in Q9-QCC #59; after the streaming) | afoe | Q9-QCC #65 |
 | ✅ | qr68k: stream sources, output blocks (42.1 MB → 6.1 MB) | afoe | Q9-QCC #62 |
 | ✅ | ql68k: input/output in blocks (7.6 MB → 1.7 MB) | afoe | Q9-QCC #63 |
