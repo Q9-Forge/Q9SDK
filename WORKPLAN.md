@@ -38,6 +38,7 @@
 | ✓ | Task | Who | PR |
 |:-:|---|---|---|
 | ✅ | qir68k: IR table in blocks, no line limit (10.8 MB → 0.8 MB) | afoe | Q9-QCC #60 |
+| ⬜ | qir68k: stream per function (two passes, arena reset per function) |  |  |
 | ⬜ | Memory use of the tools (`qr68k` 42 MB → runs on the Q9) | afoe |  |
 | ⬜ | Decide the open calling-convention questions (`tc_` prefix, `static`, fallback mode) | afoe |  |
 | ⬜ | One calling convention, remove the adapters | afoe |  |
