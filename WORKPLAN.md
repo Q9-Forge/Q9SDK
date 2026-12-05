@@ -8,6 +8,8 @@
 | ✅ | No `long`, layout rules for external formats | afoe | Q9SDK #18 |
 | ⬜ | Line ends in files: decide LF or CR | afoe |  |
 | ⬜ | C library: `assert.h`, `_os_setcrc`, `_os_gs_fdaddr`, `_os_getime`, `sethostname` | afoe |  |
+| ⬜ | QCC: signed/unsigned `char` and `short` in the IR, all backends (bug 15; ARM64 bug 36) | afoe |  |
+| ⬜ | QCC: `float` as a real 4-byte type (arithmetic stays `double`) | afoe |  |
 | ⬜ | Network: RPC client (phase E) |  |  |
 | ⬜ | Start and function test of all tools as a script in the repository |  |  |
 
@@ -23,13 +25,17 @@
 | ⬜ | Q9-Flux and `q9boot.elf` supply memory ranges for the new kernel | afoe |  |
 | ✅ | Mixed QCC/clang ABI test (baseline 5 of 38) | afoe | Q9-QCC #58 |
 | ✅ | QCC sources: fixed-width types instead of `long` (before LP64) | afoe | Q9-QCC #59 |
-| ⬜ | QCC: data model per target, qcir in LP64 mode for ARM64 only | afoe |  |
-| ⬜ | QCC: `long` = 8 bytes, structure layout (bugs 24, 27) | afoe |  |
-| ⬜ | QCC: `long long`/`double` in registers (bugs 27, 32) | afoe |  |
+| ✅ | QCC: data model per target, qcir in LP64 mode for ARM64 only | afoe | Q9-QCC branch `feature/arm64-lp64` (not merged) |
+| ✅ | QCC: `long` = 8 bytes, structure layout (bugs 24, 27) | afoe | Q9-QCC branch `feature/arm64-lp64` (not merged) |
+| ✅ | QCC: `long long`/`double` in registers (bugs 27, 32) | afoe | Q9-QCC branch `feature/arm64-lp64` (not merged) |
 | ⬜ | QCC: extend narrow parameters, signed `char`/`short` (bugs 15, 36) | afoe |  |
-| ⬜ | QCC: structures by value (bug 22) | afoe |  |
-| ⬜ | QCC: variadic calls (bug 33) | afoe |  |
-| ⬜ | QCC: initialized pointers (bugs 34, 35) | afoe |  |
+| ✅ | QCC: structures by value in calls and returns (AAPCS64) | afoe | Q9-QCC branch `feature/arm64-lp64` (not merged) |
+| ⬜ | QCC: structure assignment through a pointer or an index, all backends (bug 22, silent) | afoe |  |
+| ✅ | QCC: variadic calls (bug 33) | afoe | Q9-QCC branch `feature/arm64-lp64` (not merged) |
+| ✅ | QCC: initialized pointers (bugs 34, 35) | afoe | Q9-QCC branch `feature/arm64-lp64` (not merged) |
+| ✅ | `size_t`, `ptrdiff_t`, `intptr_t` with 64 bits on ARM64 (Q9-DEFS) | afoe | Q9-QCC branch `feature/arm64-lp64` (not merged) |
+| ✅ | qclib arm64: `vfprintf`, `vprintf`, `vsprintf`; `printf` `%l` with 64 bits | afoe | Q9-QCC branch `feature/arm64-lp64` (not merged) |
+| ⬜ | QCC: initializer lists with addresses (arrays, structures; bug 34) |  |  |
 | ⬜ | Rebuild the library and the native compiler image |  |  |
 | ⬜ | Link the clang tools against the library, remove the port runtime |  |  |
 
@@ -39,6 +45,7 @@
 |:-:|---|---|---|
 | ✅ | qir68k: IR table in blocks, no line limit (10.8 MB → 0.8 MB) | afoe | Q9-QCC #60 |
 | ✅ | qir68k: stream per function (two passes, arena reset per function) |  | Q9-QCC #61 |
+| ⬜ | qir68k: fixed-width types instead of `long` (missed in Q9-QCC #59; after the streaming) | afoe |  |
 | ✅ | qr68k: stream sources, output blocks (42.1 MB → 6.1 MB) | afoe | Q9-QCC #62 |
 | ⬜ | Memory use of the tools (`ql68k`, `qcpp` → runs on the Q9) | afoe |  |
 | ⬜ | Decide the open calling-convention questions (`tc_` prefix, `static`, fallback mode) | afoe |  |
