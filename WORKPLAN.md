@@ -41,7 +41,7 @@
 | ✅ | `size_t`, `ptrdiff_t`, `intptr_t` with 64 bits on ARM64 (Q9-DEFS) | afoe | Q9-QCC #67 |
 | ✅ | qclib arm64: `vfprintf`, `vprintf`, `vsprintf`; `printf` `%l` with 64 bits | afoe | Q9-QCC #67 |
 | ⬜ | QCC: initializer lists with addresses (arrays, structures; bug 34) |  |  |
-| ⬜ | Rebuild the library and the native compiler image |  |  |
+| ✅ | Rebuild the library and the native compiler image | afoe | Q9-QCC #67, #75 |
 | ⬜ | Link the clang tools against the library, remove the port runtime |  |  |
 
 ## 68K
