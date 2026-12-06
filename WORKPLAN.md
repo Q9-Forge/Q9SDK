@@ -12,7 +12,7 @@
 | ✅ | QCC: `float` as a real 4-byte type (arithmetic stays `double`) | afoe | Q9-QCC #67 |
 | ✅ | Coding-rules cleanup and ARM64 test fixtures | afoe | Q9-OS #76, Q9-Tools #22 |
 | ✅ | Common kernel base (`kernel_common`, 13 components: base, endian, modcheck, string, arena, errno, module, initmod, moddir, ringbuf, date, bitmap, fmt) | afoe | Q9-OS branch `common-Kernel` (not merged) |
-| ✅ | Common kernel policy layer (`q9k_time`, `q9k_sched`, `q9k_event`, `q9k_sig`, `q9k_sema`, `q9k_alarm`), 96-config host tests & 3-CPU regression | afoe | Q9-OS branch `common-Kernel` (not merged) |
+| ✅ | Common kernel policy & trace layer (`q9k_time`, `q9k_sched`, `q9k_event`, `q9k_sig`, `q9k_sema`, `q9k_alarm`, `q9k_trace`), 102-config host tests & 3-CPU regression | afoe | Q9-OS branch `common-Kernel` (not merged) |
 | ✅ | Kernel architecture docs v0.2 (`kernel_architecture.md` / `_de.md`, 3-CPU state & ABI boundaries) | afoe | Q9-OS branch `common-Kernel` (not merged) |
 | ⬜ | Network: RPC client (phase E) |  |  |
 | ⬜ | Start and function test of all tools as a script in the repository |  |  |
