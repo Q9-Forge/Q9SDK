@@ -116,7 +116,7 @@ No repository sets `eol` in `.gitattributes`.
 |---|---|---|---|
 | Line end in Q9 files | CR | mixed: CR from tools that write `'\015'`, LF from everything that writes `'\n'` | LF |
 | Reference programs read Q9 files (`Q$ReadLn` stops at CR: shell scripts, startup files, editors) | ✓ | only files from CR tools | ✗ a whole LF file is one "line" |
-| Q9 programs read reference files and disk images | ✓ | ✓ (68k), ARM64 needs CR LF handling | ✓ only with tolerant reading |
+| Q9 programs read reference files and disk images | ✓ | ✓ on 68k; ARM64 and x86 QCLIB return CR instead of `'\n'` | ✓ only with tolerant reading |
 | Fits RBF, pipe, SCF and FAT line services | ✓ unchanged | partly | only if they also stop at LF: a change of service semantics |
 | Same files on 68k, ARM64, x86 | ✓ | ✗ depends on the tool | ✓ |
 | Host and Git interoperability (DHF) | host sees CR; convert when copying out, or a DHF text mode | mixed files | ✓ direct |
@@ -187,7 +187,7 @@ boundary.
 | Q9-QCC `Q9-QCLIB/x86` | The same; keep `puts` with CR. |
 | Q9-QCC toolchain | Audit `fopen` without `"b"` for binary data: `Q9-QCC/src/qcc_native_bridge_arm64.c:274-276` → `"rb"`/`"wb"`. Run the self-host test on the target with CR intermediates (`.i`, `.s`). |
 | Q9-Tools `ports/arm64` | `emit` (`runtime.c:164`): add LF after CR only on terminals, not in redirected files. |
-| Q9-Tools `SYSTEM` | `count`: count CR LF once. Recheck `build` and `grep`, then close cause 5 (`STATUS.md:42`, `SYSTEM/STATUS.md:33`, `:50`). No mass change of `'\015'`. |
+| Q9-Tools `SYSTEM` | `count`: count CR LF once. Recheck `build` and `grep`, then close cause 5 in English and German (`STATUS.md:42`, `SYSTEM/STATUS.md:33`, `:50`; the same lines in `STATUS_de.md` and `SYSTEM/STATUS_de.md`). No mass change of `'\015'`. |
 | Q9-Tools other groups | Before the library change, confirm that `'\n'` output gives CR in files. Afterwards the mixed `'\n'`/`'\015'` places are equivalent. |
 | Q9-OS | No change needed: RBF, pipe, SCF and FAT already use CR. Optional, separate decision: FAT `Q$ReadLn` could also stop at LF for media written on a host. |
 | Q9-Flux | No change needed. Optional: a text mode for DHF host directories. |

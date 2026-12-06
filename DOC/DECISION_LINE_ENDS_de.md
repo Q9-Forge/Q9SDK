@@ -88,7 +88,7 @@ Nebenbefunde beim Lesen:
   `echo.c:80`, `qsort.c:61`, `qsort.c:122`.
 - Bekannter Fehler „Ursache 5“ (Q9-Tools `STATUS_de.md:42`): Die Bibliothek setzt `\n` nur am
   Terminal in CR um, Dateien bekommen deshalb LF. Betroffen sind `build` 🟡
-  (`SYSTEM/STATUS.md:33`) und `grep` in eine Datei (`SYSTEM/STATUS.md:50`). Mechanismus: `fgets`
+  (`SYSTEM/STATUS_de.md:33`) und `grep` in eine Datei (`SYSTEM/STATUS_de.md:50`). Mechanismus: `fgets`
   macht aus dem CR einer Terminalzeile ein LF (`file.c:659-666`), und `fputs` schreibt es
   unverändert in die Datei (`build.c:37`).
 - `count` zählt CR und LF jeweils als Zeilenende (`count.c:66-67`). Auf 68k zählt eine CR-LF-Datei
@@ -121,6 +121,7 @@ Kein Repository setzt `eol` in `.gitattributes`.
 |---|---|---|---|
 | Zeilenende in Q9-Dateien | CR | gemischt: CR von Tools mit `'\015'`, LF von allem, was `'\n'` schreibt | LF |
 | Referenzprogramme lesen Q9-Dateien (`Q$ReadLn` endet bei CR: Shell-Skripte, Startdateien, Editoren) | ✓ | nur Dateien von CR-Tools | ✗ eine ganze LF-Datei ist eine „Zeile“ |
+| Q9-Programme lesen Referenzdateien und Disk-Images | ✓ | ✓ auf 68k; ARM64- und x86-QCLIB liefern CR statt `'\n'` | ✓ nur mit tolerantem Lesen |
 | Passt zu den Zeilendiensten von RBF, Pipe, SCF und FAT | ✓ unverändert | teilweise | nur wenn sie auch bei LF enden: Bedeutung der Dienste ändert sich |
 | Gleiche Dateien auf 68k, ARM64, x86 | ✓ | ✗ hängt vom Tool ab | ✓ |
 | Host- und Git-Austausch (DHF) | Host sieht CR; Umwandlung beim Herauskopieren oder ein DHF-Textmodus | gemischte Dateien | ✓ direkt |
@@ -193,7 +194,7 @@ Umwandlung an der Grenze gelöst.
 | Q9-QCC `Q9-QCLIB/x86` | Dasselbe; `puts` mit CR beibehalten. |
 | Q9-QCC-Toolchain | `fopen` ohne `"b"` für Binärdaten suchen: `Q9-QCC/src/qcc_native_bridge_arm64.c:274-276` → `"rb"`/`"wb"`. Den Selbstbau auf dem Zielsystem mit CR-Zwischendateien (`.i`, `.s`) testen. |
 | Q9-Tools `ports/arm64` | `emit` (`runtime.c:164`): LF hinter CR nur am Terminal anhängen, nicht in umgeleiteten Dateien. |
-| Q9-Tools `SYSTEM` | `count`: CR LF einmal zählen. `build` und `grep` erneut prüfen, dann Ursache 5 schließen (`STATUS.md:42`, `SYSTEM/STATUS.md:33`, `:50`). Kein Massenumbau von `'\015'`. |
+| Q9-Tools `SYSTEM` | `count`: CR LF einmal zählen. `build` und `grep` erneut prüfen, dann Ursache 5 auf Deutsch und Englisch schließen (`STATUS_de.md:42`, `SYSTEM/STATUS_de.md:33`, `:50`; dieselben Zeilen in `STATUS.md` und `SYSTEM/STATUS.md`). Kein Massenumbau von `'\015'`. |
 | Q9-Tools, übrige Gruppen | Nach der Bibliotheksänderung nachprüfen, dass `'\n'`-Ausgaben in Dateien CR ergeben. Danach sind die gemischten `'\n'`/`'\015'`-Stellen gleichwertig. |
 | Q9-OS | Keine Änderung nötig: RBF, Pipe, SCF und FAT verwenden bereits CR. Optional, eigene Entscheidung: FAT-`Q$ReadLn` könnte für auf einem Host beschriebene Medien auch bei LF enden. |
 | Q9-Flux | Keine Änderung nötig. Optional: ein Textmodus für DHF-Host-Verzeichnisse. |
