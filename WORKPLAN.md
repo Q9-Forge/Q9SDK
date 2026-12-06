@@ -65,6 +65,8 @@
 | ✅ | Tools red/yellow: `events`, `mdir`/`devs`/`procs`, `mbr`, `ident`, MEDIA `-?` | afoe | Q9-Tools #23, #26, Q9-Flux #9 |
 | ✅ | Q9-Flux 68k: fix Musashi `FMOVEM` EA evaluation & predecrement order | afoe | Q9-Flux #10 |
 | ✅ | 68k I/O manager, managers, drivers & cmds: replace obsolete `qir68k -os9` with `-native` | afoe | Q9-OS #80 (open) |
+| ✅ | Rebuild local 68k SDK (`Q9-Flux-68k`, adapter-free `qclib`/QCC, native `CMDS_QCC`, 68 `Q9-Tools`) | afoe | local SDK (Q9-QCC #75, #76, Q9-Flux #10) |
+| ⬜ | `qost`: remove C99 `strtoll`/`strtoull`/`uint64_t` dependency so `[ACA]` (`-std=c89`) and 68k cross-build succeed |  |  |
 
 ## x86
 
