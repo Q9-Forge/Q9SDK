@@ -6,10 +6,10 @@
 |:-:|---|---|---|
 | ✅ | Fixed-width types in CODING_RULES | afoe | Q9SDK #17 |
 | ✅ | No `long`, layout rules for external formats | afoe | Q9SDK #18 |
-| ⬜ | Line ends in files: decide LF or CR | afoe |  |
-| ⬜ | C library: `assert.h`, `_os_setcrc`, `_os_gs_fdaddr`, `_os_getime`, `sethostname` | afoe |  |
-| ✅ | QCC: signed/unsigned `char` and `short` in the IR, all backends (bug 15; ARM64 bug 36) | afoe | Q9-QCC #67 (open) |
-| ✅ | QCC: `float` as a real 4-byte type (arithmetic stays `double`) | afoe | Q9-QCC #67 (open) |
+| ⬜ | Line ends in files: decide LF or CR | afoe | Q9SDK #42 (decision paper) |
+| ✅ | C library: `assert.h`, `_os_setcrc`, `_os_gs_fdaddr`, `_os_getime`, `sethostname` | afoe | Q9-QCC #75 |
+| ✅ | QCC: signed/unsigned `char` and `short` in the IR, all backends (bug 15; ARM64 bug 36) | afoe | Q9-QCC #67 |
+| ✅ | QCC: `float` as a real 4-byte type (arithmetic stays `double`) | afoe | Q9-QCC #67 |
 | ⬜ | Network: RPC client (phase E) |  |  |
 | ⬜ | Start and function test of all tools as a script in the repository |  |  |
 
@@ -30,16 +30,16 @@
 | ✅ | Q9-Flux and `q9boot.elf` supply memory ranges for the new kernel | afoe | Q9-OS #77, Q9-Flux #8 |
 | ✅ | Mixed QCC/clang ABI test (baseline 5 of 38) | afoe | Q9-QCC #58 |
 | ✅ | QCC sources: fixed-width types instead of `long` (before LP64) | afoe | Q9-QCC #59 |
-| ✅ | QCC: data model per target, qcir in LP64 mode for ARM64 only | afoe | Q9-QCC #67 (open) |
-| ✅ | QCC: `long` = 8 bytes, structure layout (bugs 24, 27) | afoe | Q9-QCC #67 (open) |
-| ✅ | QCC: `long long`/`double` in registers (bugs 27, 32) | afoe | Q9-QCC #67 (open) |
-| ✅ | QCC: extend narrow parameters, signed `char`/`short` (bugs 15, 36) | afoe | Q9-QCC #67 (open) |
-| ✅ | QCC: structures by value in calls and returns (AAPCS64) | afoe | Q9-QCC #67 (open) |
+| ✅ | QCC: data model per target, qcir in LP64 mode for ARM64 only | afoe | Q9-QCC #67 |
+| ✅ | QCC: `long` = 8 bytes, structure layout (bugs 24, 27) | afoe | Q9-QCC #67 |
+| ✅ | QCC: `long long`/`double` in registers (bugs 27, 32) | afoe | Q9-QCC #67 |
+| ✅ | QCC: extend narrow parameters, signed `char`/`short` (bugs 15, 36) | afoe | Q9-QCC #67 |
+| ✅ | QCC: structures by value in calls and returns (AAPCS64) | afoe | Q9-QCC #67 |
 | ✅ | QCC: structure assignment through a pointer or an index, all backends (bug 22, silent) | afoe | Q9-QCC #66 |
-| ✅ | QCC: variadic calls (bug 33) | afoe | Q9-QCC #67 (open) |
-| ✅ | QCC: initialized pointers (bugs 34, 35) | afoe | Q9-QCC #67 (open) |
-| ✅ | `size_t`, `ptrdiff_t`, `intptr_t` with 64 bits on ARM64 (Q9-DEFS) | afoe | Q9-QCC #67 (open) |
-| ✅ | qclib arm64: `vfprintf`, `vprintf`, `vsprintf`; `printf` `%l` with 64 bits | afoe | Q9-QCC #67 (open) |
+| ✅ | QCC: variadic calls (bug 33) | afoe | Q9-QCC #67 |
+| ✅ | QCC: initialized pointers (bugs 34, 35) | afoe | Q9-QCC #67 |
+| ✅ | `size_t`, `ptrdiff_t`, `intptr_t` with 64 bits on ARM64 (Q9-DEFS) | afoe | Q9-QCC #67 |
+| ✅ | qclib arm64: `vfprintf`, `vprintf`, `vsprintf`; `printf` `%l` with 64 bits | afoe | Q9-QCC #67 |
 | ⬜ | QCC: initializer lists with addresses (arrays, structures; bug 34) |  |  |
 | ⬜ | Rebuild the library and the native compiler image |  |  |
 | ⬜ | Link the clang tools against the library, remove the port runtime |  |  |
@@ -55,9 +55,9 @@
 | ✅ | ql68k: input/output in blocks (7.6 MB → 1.7 MB) | afoe | Q9-QCC #63 |
 | ✅ | qcpp: source/pool in 8 KiB blocks (4.1 MB → 1.6 MB) | afoe | Q9-QCC #64 |
 | ✅ | Memory use of the tools: verify full chain on the Q9 target (16 MiB 68030: `ql68.c` byte-identical) | afoe | Q9-QCC #60–#64 |
-| ⬜ | Decide the open calling-convention questions (`tc_` prefix, `static`, fallback mode) | afoe |  |
-| ⬜ | One calling convention, remove the adapters | afoe |  |
-| ⬜ | Tools red/yellow: `events`, `mdir`/`devs`/`procs`, `mbr`, `ident`, MEDIA `-?` | afoe |  |
+| ✅ | Decide the open calling-convention questions (`tc_` prefix, `static`, fallback mode) | afoe | Q9-QCC #68 |
+| ✅ | One calling convention, remove the adapters | afoe | Q9-QCC #68–#74, #76, Q9-Flux #10 |
+| ✅ | Tools red/yellow: `events`, `mdir`/`devs`/`procs`, `mbr`, `ident`, MEDIA `-?` | afoe | Q9-Tools #23, #26, Q9-Flux #9 |
 
 ## x86
 
