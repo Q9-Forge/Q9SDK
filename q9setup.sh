@@ -1,0 +1,224 @@
+#!/bin/sh
+#--------------------------------------------------------------------------------------------------
+# File:        q9setup.sh
+#
+# Description: Safe entry-point and bootstrap helper for the Q9 SDK on macOS and Linux. Supports
+#              environment diagnostics (check), building host DEVTOOLS (devtools), building and
+#              booting the pure Q9 x86 image (x86, run-x86, test-x86), and running quick SDK tests
+#              (test). Performs no downloads, never uses sudo, and contains no hard-coded user paths.
+# Owner:       gud / afoe
+# Version:     0.10
+#
+# This file is part of the Q9-Forge repository. See https://github.com/Q9-Forge.
+#
+# Edition History
+#---------+-----+--------------------------------------------------------------------------+------
+# Date    | Ver.| Description                                                              | By
+#---------+-----+--------------------------------------------------------------------------+------
+# 26-12-07| 0.10| Initial version                                                          | gud
+#---------+-----+--------------------------------------------------------------------------+------
+#
+# Usage: ./q9setup.sh [--dry-run] [--repos-dir DIR] <check|devtools|x86|run-x86|test-x86|test>
+set -eu
+
+here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+Q9SDK=${Q9SDK:-$here}
+export Q9SDK
+
+dry_run=0
+repos_dir=${Q9_REPOS_DIR:-}
+cmd=""
+
+usage() {
+    cat <<'HELP'
+Usage: ./q9setup.sh [options] <command>
+
+Commands:
+  check       Run ./q9doctor.sh to inspect host tools, repos, DEVTOOLS and targets
+  devtools    Build host DEVTOOLS (qmake, Q9-QCC toolchain, host Q9-Tools) into
+              $Q9SDK/DEVTOOLS/$Q9_HOSTDIR/BIN/
+  x86         Build the pure Q9 x86 image (q9kernel.elf, bootfile, disk.img) into
+              $Q9SDK/DIST/x86/ (zero third-party binaries)
+  run-x86     Boot $Q9SDK/DIST/x86/ interactively in qemu-system-i386
+  test-x86    Run the automated 42-check pure Q9 x86 QEMU smoke test
+  test        Run available SDK quick checks (q9env, doctor/setup, optional host tools)
+
+Options:
+  -n, --dry-run     Print commands that would be executed without modifying files
+  --repos-dir DIR   Directory containing Q9-OS, Q9-QCC, Q9-Tools, Q9-Flux
+  -h, --help        Show this help text
+HELP
+}
+
+while [ "$#" -gt 0 ]; do
+    case "$1" in
+        -n|--dry-run)
+            dry_run=1
+            shift ;;
+        --repos-dir)
+            [ "$#" -ge 2 ] || { echo "q9setup: missing argument for --repos-dir" >&2; exit 2; }
+            repos_dir=$2
+            shift 2 ;;
+        -h|--help)
+            usage
+            exit 0 ;;
+        check|devtools|x86|run-x86|test-x86|test)
+            cmd=$1
+            shift
+            break ;;
+        *)
+            echo "q9setup: unknown option or command '$1' (try --help)" >&2
+            exit 2 ;;
+    esac
+done
+
+[ -n "$cmd" ] || { usage; exit 2; }
+
+[ -d /opt/homebrew/bin ] && PATH="/opt/homebrew/bin:$PATH"
+[ -d /opt/homebrew/opt/llvm/bin ] && PATH="$PATH:/opt/homebrew/opt/llvm/bin"
+
+detect_host() {
+    os=$(uname -s 2>/dev/null)
+    cpu=$(uname -m 2>/dev/null)
+    case "$os:$cpu" in
+        Darwin:arm64)                Q9_HOST=A; Q9_HOSTDIR=MACOS_ARM64;  Q9_HOST_CFG=ACA ;;
+        Darwin:x86_64)               Q9_HOST=I; Q9_HOSTDIR=MACOS_X86_64; Q9_HOST_CFG=ICI ;;
+        Linux:x86_64)                Q9_HOST=L; Q9_HOSTDIR=LINUX_X86_64; Q9_HOST_CFG=LGL ;;
+        Linux:aarch64|Linux:arm64)   Q9_HOST=R; Q9_HOSTDIR=LINUX_ARM64;  Q9_HOST_CFG=RGR ;;
+        Linux:armv7l|Linux:armv6l)   Q9_HOST=H; Q9_HOSTDIR=LINUX_ARM32;  Q9_HOST_CFG=HGH ;;
+        *)
+            echo "q9setup: unsupported host $(uname -s) $(uname -m)" >&2
+            exit 1 ;;
+    esac
+    export Q9_HOST Q9_HOSTDIR
+}
+
+find_repo() {
+    name=$1
+    if [ -n "$repos_dir" ] && [ -d "$repos_dir/$name" ]; then
+        printf '%s' "$repos_dir/$name"
+        return 0
+    fi
+    for cand in \
+        "$Q9SDK/SRC/$name" \
+        "$Q9SDK/SRC/SYSTEM/$name" \
+        "$Q9SDK/../$name"
+    do
+        if [ -d "$cand" ] && [ -n "$(ls -A "$cand" 2>/dev/null)" ]; then
+            printf '%s' "$cand"
+            return 0
+        fi
+    done
+    common=$(git -C "$here" rev-parse --git-common-dir 2>/dev/null || true)
+    if [ -n "$common" ]; then
+        cdir=$(CDPATH= cd -- "$here/$common/../.." 2>/dev/null && pwd || true)
+        if [ -n "$cdir" ] && [ -d "$cdir/$name" ]; then
+            printf '%s' "$cdir/$name"
+            return 0
+        fi
+    fi
+    return 1
+}
+
+run_step() {
+    if [ "$dry_run" -eq 1 ]; then
+        printf '[dry-run] %s\n' "$*"
+        return 0
+    fi
+    printf '+ %s\n' "$*"
+    "$@"
+}
+
+detect_host
+host_bin="$Q9SDK/DEVTOOLS/$Q9_HOSTDIR/BIN"
+
+case "$cmd" in
+    check)
+        if [ -n "$repos_dir" ]; then
+            exec sh "$here/q9doctor.sh" --repos-dir "$repos_dir" "$@"
+        else
+            exec sh "$here/q9doctor.sh" "$@"
+        fi ;;
+
+    devtools)
+        repo_qcc=$(find_repo Q9-QCC || true)
+        repo_tools=$(find_repo Q9-Tools || true)
+        [ -n "$repo_qcc" ] || { echo "q9setup: Q9-QCC repository not found (use --repos-dir DIR)" >&2; exit 1; }
+        cc_bin=${CC:-cc}
+
+        echo "Building host DEVTOOLS into $host_bin (host=$Q9_HOSTDIR, config=$Q9_HOST_CFG)"
+        run_step mkdir -p "$host_bin"
+
+        # 1. Bootstrap qmake from Q9-Make if not present or always refresh.
+        if [ -f "$repo_qcc/Q9-Make/src/qmake.c" ]; then
+            run_step "$cc_bin" -std=c99 -O2 -I"$repo_qcc/Q9-Make/src" \
+                "$repo_qcc/Q9-Make/src/qmake.c" "$repo_qcc/Q9-Make/src/platform_posix.c" \
+                -o "$host_bin/qmake"
+        else
+            echo "q9setup: Q9-Make/src/qmake.c not found under $repo_qcc" >&2
+            exit 1
+        fi
+
+        # 2. Build Q9-QCC host tools via qmake.
+        if [ "$dry_run" -eq 1 ]; then
+            printf '[dry-run] (cd %s && %s -P %s all)\n' "$repo_qcc" "$host_bin/qmake" "$Q9_HOST_CFG"
+        else
+            (cd "$repo_qcc" && "$host_bin/qmake" -P "$Q9_HOST_CFG" all)
+        fi
+
+        # 3. Build Q9-Tools host utilities (iso2kr, kr2iso, xiz) if Q9-Tools is available.
+        if [ -n "$repo_tools" ]; then
+            [ -f "$repo_tools/DEVELOPMENT/iso2kr/iso2kr.c" ] && \
+                run_step "$cc_bin" -std=c99 -O2 "$repo_tools/DEVELOPMENT/iso2kr/iso2kr.c" -o "$host_bin/iso2kr"
+            [ -f "$repo_tools/DEVELOPMENT/kr2iso/kr2iso.c" ] && \
+                run_step "$cc_bin" -std=c99 -O2 "$repo_tools/DEVELOPMENT/kr2iso/kr2iso.c" -o "$host_bin/kr2iso"
+            [ -f "$repo_tools/DEVELOPMENT/xiz/xiz.c" ] && \
+                run_step "$cc_bin" -std=c11 -O2 "$repo_tools/DEVELOPMENT/xiz/xiz.c" -o "$host_bin/xiz"
+        else
+            echo "q9setup: Q9-Tools not found; skipped host utilities (iso2kr, kr2iso, xiz)"
+        fi
+        echo "Host DEVTOOLS step complete." ;;
+
+    x86)
+        repo_os=$(find_repo Q9-OS || true)
+        [ -n "$repo_os" ] && [ -f "$repo_os/tools/image/x86/mk_x86_image.sh" ] || {
+            echo "q9setup: Q9-OS x86 image builder not found (use --repos-dir DIR)" >&2
+            exit 1
+        }
+        out_x86="$Q9SDK/DIST/x86"
+        run_step mkdir -p "$out_x86"
+        run_step sh "$repo_os/tools/image/x86/mk_x86_image.sh" "$out_x86"
+        echo "Pure Q9 x86 image ready in $out_x86" ;;
+
+    run-x86)
+        repo_os=$(find_repo Q9-OS || true)
+        [ -n "$repo_os" ] && [ -f "$repo_os/tools/image/x86/run_x86_qemu.sh" ] || {
+            echo "q9setup: Q9-OS x86 QEMU runner not found (use --repos-dir DIR)" >&2
+            exit 1
+        }
+        run_step sh "$repo_os/tools/image/x86/run_x86_qemu.sh" "$Q9SDK/DIST/x86" ;;
+
+    test-x86)
+        repo_os=$(find_repo Q9-OS || true)
+        [ -n "$repo_os" ] && [ -f "$repo_os/tools/image/x86/test_x86_image.sh" ] || {
+            echo "q9setup: Q9-OS x86 smoke test not found (use --repos-dir DIR)" >&2
+            exit 1
+        }
+        run_step sh "$repo_os/tools/image/x86/test_x86_image.sh" ;;
+
+    test)
+        run_step sh "$here/tests/q9env_test.sh"
+        if [ -f "$here/tests/test_doctor_setup.sh" ]; then
+            run_step sh "$here/tests/test_doctor_setup.sh"
+        fi
+        if [ -n "$repos_dir" ]; then
+            run_step sh "$here/q9doctor.sh" --repos-dir "$repos_dir"
+        else
+            run_step sh "$here/q9doctor.sh"
+        fi
+        repo_tools=$(find_repo Q9-Tools || true)
+        if [ -n "$repo_tools" ] && [ -f "$repo_tools/tools/tests/run_tool_tests.sh" ]; then
+            run_step sh "$repo_tools/tools/tests/run_tool_tests.sh" --target host
+        fi
+        echo "Q9SDK quick tests passed." ;;
+esac
