@@ -16,12 +16,14 @@
 | ✅ | Kernel architecture docs v0.2 (`kernel_architecture.md` / `_de.md`, 3-CPU state & ABI boundaries) | afoe | Q9-OS branch `common-Kernel` (not merged) |
 | ⬜ | Network: RPC client (phase E) |  |  |
 | ✅ | Start and function test of all tools as a script in the repository | afoe | Q9-Tools #27 |
+| ✅ | SDK onboarding & setup scripts (`q9doctor.sh`, `q9setup.sh` for all 16 host DEVTOOLS & pure x86 image, `QUICKSTART` EN/DE) | afoe | Q9SDK #52, #54 |
 | ✅ | QCC C99 step 1a (frontend/headers): `inline`, `restrict`, `<inttypes.h>` | afoe | Q9-QCC #78 |
 | ✅ | QCC C99 step 1b (frontend): `__func__` | afoe | Q9-QCC #79 |
 | ✅ | QCC C99 step 1c (frontend/headers): `_Bool` and `<stdbool.h>` | afoe | Q9-QCC #80 |
 | ✅ | QCC C99 step 1d (frontend): `for`-init declarations with loop-local scope | afoe | Q9-QCC #81 |
 | ✅ | QCC C99 step 1e (frontend): flexible array members (`struct S { int n; char data[]; };`) | afoe | Q9-QCC #82 |
-| ⬜ | QCC C99 step 2 (qcpp/qclib only, no backend changes): variadic macros (`...`/`__VA_ARGS__` in `qcpp`), `snprintf`/`vsnprintf` | afoe |  |
+| ✅ | QCC C99 step 2a (`qcpp`): variadic macros (`...` / `__VA_ARGS__`, `#__VA_ARGS__`, `, ## __VA_ARGS__`) | afoe | Q9-QCC #83 |
+| ⬜ | QCC C99 step 2b (`qclib`): `snprintf` / `vsnprintf` (68k & ARM64) | afoe |  |
 | ⬜ | QCC C99 (frontend only): designated initializers and compound literals (with initializer rework, bugs 16, 17, 34) | afoe |  |
 | ⬜ | QCC C99 (frontend + all 3 backends + qclib): `unsigned long long` / true `uint64_t` (bug 20) and `strtoll`/`strtoull` | afoe |  |
 
