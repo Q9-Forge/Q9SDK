@@ -12,7 +12,7 @@
 | ✅ | QCC: `float` as a real 4-byte type (arithmetic stays `double`) | afoe | Q9-QCC #67 |
 | ✅ | Coding-rules cleanup and ARM64 test fixtures | afoe | Q9-OS #76, Q9-Tools #22 |
 | ✅ | Common kernel base (`kernel_common`, 13 components: base, endian, modcheck, string, arena, errno, module, initmod, moddir, ringbuf, date, bitmap, fmt) | afoe | Q9-OS branch `common-Kernel` (not merged) |
-| ✅ | Common kernel policy & trace layer (`q9k_time`, `q9k_sched`, `q9k_event`, `q9k_sig`, `q9k_sema`, `q9k_alarm`, `q9k_trace`), 102-config host tests & 3-CPU regression | afoe | Q9-OS branch `common-Kernel` (not merged) |
+| ✅ | Common kernel policy, trace & IRQ layer (`q9k_time`, `q9k_sched`, `q9k_event`, `q9k_sig`, `q9k_sema`, `q9k_alarm`, `q9k_trace`, `q9k_irqtab`), 108-config host tests & 3-CPU regression | afoe | Q9-OS branch `common-Kernel` (not merged) |
 | ✅ | Kernel architecture docs v0.2 (`kernel_architecture.md` / `_de.md`, 3-CPU state & ABI boundaries) | afoe | Q9-OS branch `common-Kernel` (not merged) |
 | ⬜ | Network: RPC client (phase E) |  |  |
 | ✅ | Start and function test of all tools as a script in the repository | afoe | Q9-Tools #27 |
@@ -23,7 +23,7 @@
 | ✅ | QCC C99 step 1d (frontend): `for`-init declarations with loop-local scope | afoe | Q9-QCC #81 |
 | ✅ | QCC C99 step 1e (frontend): flexible array members (`struct S { int n; char data[]; };`) | afoe | Q9-QCC #82 |
 | ✅ | QCC C99 step 2a (`qcpp`): variadic macros (`...` / `__VA_ARGS__`, `#__VA_ARGS__`, `, ## __VA_ARGS__`) | afoe | Q9-QCC #83 |
-| ⬜ | QCC C99 step 2b (`qclib`): `snprintf` / `vsnprintf` (68k & ARM64) | afoe |  |
+| ✅ | QCC C99 step 2b (`qclib`): `snprintf` / `vsnprintf` (68k & ARM64) | afoe | Q9-QCC #84 |
 | ⬜ | QCC C99 (frontend only): designated initializers and compound literals (with initializer rework, bugs 16, 17, 34) | afoe |  |
 | ⬜ | QCC C99 (frontend + all 3 backends + qclib): `unsigned long long` / true `uint64_t` (bug 20) and `strtoll`/`strtoull` | afoe |  |
 
