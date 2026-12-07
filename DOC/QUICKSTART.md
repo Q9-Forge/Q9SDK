@@ -34,7 +34,7 @@ If your Q9 repositories (`Q9-OS`, `Q9-QCC`, `Q9-Tools`, `Q9-Flux`) live in a sha
 
 ## 3. Build Host DEVTOOLS
 
-Preview all build steps first with `--dry-run`, then build `qmake`, the `Q9-QCC` host toolchain and host utilities (`iso2kr`, `kr2iso`, `xiz`) into `$Q9SDK/DEVTOOLS/$Q9_HOSTDIR/BIN/`:
+Preview all build steps first with `--dry-run`, then build `qmake`, the `Q9-QCC` 68k and ARM64 host toolchains (including `qirarm64`, `qoarm64`, `qrarm64`, `qlarm64`), and host utilities (`iso2kr`, `kr2iso`, `xiz`) into `$Q9SDK/DEVTOOLS/$Q9_HOSTDIR/BIN/`:
 
 ```sh
 ./q9setup.sh --dry-run devtools
