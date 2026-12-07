@@ -25,7 +25,8 @@
 | ✅ | QCC C99 step 2a (`qcpp`): variadic macros (`...` / `__VA_ARGS__`, `#__VA_ARGS__`, `, ## __VA_ARGS__`) | afoe | Q9-QCC #83 |
 | ✅ | QCC C99 step 2b (`qclib`): `snprintf` / `vsnprintf` (68k & ARM64) | afoe | Q9-QCC #84 |
 | ✅ | QCC C99 step 3a-1 (frontend): array designated initializers (`[idx] = val`) and trailing comma | afoe | Q9-QCC #85 |
-| ⬜ | QCC C99 step 3 (frontend only): struct designated initializers (`.field = val`) and compound literals (with initializer rework, bugs 16, 17, 34) | afoe |  |
+| ✅ | QCC C99 step 3a-2 (frontend): struct designated initializers (`.field = val`) | afoe | Q9-QCC #86 |
+| ⬜ | QCC C99 step 3b (frontend): compound literals (`(struct S){ ... }`, `(T[]){ ... }`, with initializer rework bugs 16, 17, 34) | afoe |  |
 | ⬜ | QCC C99 (frontend + all 3 backends + qclib): `unsigned long long` / true `uint64_t` (bug 20) and `strtoll`/`strtoull` | afoe |  |
 
 ## ARM64
