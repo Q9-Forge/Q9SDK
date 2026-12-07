@@ -16,6 +16,9 @@
 | ✅ | Kernel architecture docs v0.2 (`kernel_architecture.md` / `_de.md`, 3-CPU state & ABI boundaries) | afoe | Q9-OS branch `common-Kernel` (not merged) |
 | ⬜ | Network: RPC client (phase E) |  |  |
 | ⬜ | Start and function test of all tools as a script in the repository |  |  |
+| ⬜ | QCC C99 (frontend/qcpp/qclib only, no backend changes): `inline`, `restrict`, `__func__`, `_Bool`/`<stdbool.h>`, `<inttypes.h>`, `for`-init declarations, flexible array members, variadic macros (`qcpp`), `snprintf`/`vsnprintf` | afoe |  |
+| ⬜ | QCC C99 (frontend only): designated initializers and compound literals (with initializer rework, bugs 16, 17, 34) | afoe |  |
+| ⬜ | QCC C99 (frontend + all 3 backends + qclib): `unsigned long long` / true `uint64_t` (bug 20) and `strtoll`/`strtoull` | afoe |  |
 
 ## ARM64
 
@@ -67,7 +70,7 @@
 | ✅ | Q9-Flux 68k: fix Musashi `FMOVEM` EA evaluation & predecrement order | afoe | Q9-Flux #10 |
 | ✅ | 68k I/O manager, managers, drivers & cmds: replace obsolete `qir68k -os9` with `-native` | afoe | Q9-OS #80 |
 | ✅ | Rebuild local 68k SDK (`Q9-Flux-68k`, adapter-free `qclib`/QCC, native `CMDS_QCC`, 68 `Q9-Tools`) | afoe | local SDK (Q9-QCC #75, #76, Q9-Flux #10) |
-| ⬜ | `qost`: remove C99 `strtoll`/`strtoull`/`uint64_t` dependency so `[ACA]` (`-std=c89`) and 68k cross-build succeed |  |  |
+| ⬜ | `qost`: remove C99 `strtoll`/`strtoull`/`uint64_t` dependency so `[ACA]` (`-std=c89`) and 68k cross-build succeed | afoe | Q9-QCC #77 (open) |
 
 ## x86
 
