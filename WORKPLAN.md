@@ -28,8 +28,9 @@
 | ✅ | ARM64 tool runtime expansion, command manifest (`commands.json`), bootfile `ident` & memory reporting | Boisy | Q9-Tools #21 |
 | ✅ | Bring the kernel branch `work/pi400-native` onto `main` (keep #70–#74) | Boisy | Q9-OS #75, Q9-Tools #21 |
 | ⬜ | Kernel: link accounting | Boisy |  |
-| ⬜ | Kernel: exit does not release explicit links (after the common base) | Boisy | Q9-OS #78, Q9-Tools #24 (open) |
-| ⬜ | PIPEMAN, concurrent shell pipelines, and `count` stdin support | Boisy | Q9-OS #79, Q9-Tools #25 (open) |
+| ✅ | Kernel: exit does not release explicit links (after the common base) | Boisy | Q9-OS #78, Q9-Tools #24 |
+| ✅ | `count`: read stdin when no file operands are supplied | Boisy | Q9-Tools #25 |
+| ⬜ | PIPEMAN and concurrent shell pipelines | Boisy | Q9-OS #79 (open) |
 | ✅ | Packager: accept 128-bit literal loads (reloc 299) | Boisy | Q9-OS #75 |
 | ✅ | Check `MODULE_FORMAT.md`/`ABI.md` against the loader and the linkers | Boisy | Q9-OS #75 |
 | ✅ | Q9-Flux and `q9boot.elf` supply memory ranges for the new kernel | afoe | Q9-OS #77, Q9-Flux #8 |
@@ -64,7 +65,7 @@
 | ✅ | One calling convention, remove the adapters | afoe | Q9-QCC #68–#74, #76, Q9-Flux #10 |
 | ✅ | Tools red/yellow: `events`, `mdir`/`devs`/`procs`, `mbr`, `ident`, MEDIA `-?` | afoe | Q9-Tools #23, #26, Q9-Flux #9 |
 | ✅ | Q9-Flux 68k: fix Musashi `FMOVEM` EA evaluation & predecrement order | afoe | Q9-Flux #10 |
-| ✅ | 68k I/O manager, managers, drivers & cmds: replace obsolete `qir68k -os9` with `-native` | afoe | Q9-OS #80 (open) |
+| ✅ | 68k I/O manager, managers, drivers & cmds: replace obsolete `qir68k -os9` with `-native` | afoe | Q9-OS #80 |
 | ✅ | Rebuild local 68k SDK (`Q9-Flux-68k`, adapter-free `qclib`/QCC, native `CMDS_QCC`, 68 `Q9-Tools`) | afoe | local SDK (Q9-QCC #75, #76, Q9-Flux #10) |
 | ⬜ | `qost`: remove C99 `strtoll`/`strtoull`/`uint64_t` dependency so `[ACA]` (`-std=c89`) and 68k cross-build succeed |  |  |
 
