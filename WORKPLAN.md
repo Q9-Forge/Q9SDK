@@ -16,7 +16,8 @@
 | ✅ | Kernel architecture docs v0.2 (`kernel_architecture.md` / `_de.md`, 3-CPU state & ABI boundaries) | afoe | Q9-OS branch `common-Kernel` (not merged) |
 | ⬜ | Network: RPC client (phase E) |  |  |
 | ⬜ | Start and function test of all tools as a script in the repository |  |  |
-| ⬜ | QCC C99 (frontend/qcpp/qclib only, no backend changes): `inline`, `restrict`, `__func__`, `_Bool`/`<stdbool.h>`, `<inttypes.h>`, `for`-init declarations, flexible array members, variadic macros (`qcpp`), `snprintf`/`vsnprintf` | afoe |  |
+| ✅ | QCC C99 step 1a (frontend/headers): `inline`, `restrict`, `<inttypes.h>` | afoe | Q9-QCC #78 |
+| ⬜ | QCC C99 (frontend/qcpp/qclib only, no backend changes): `__func__`, `_Bool`/`<stdbool.h>`, `for`-init declarations, flexible array members, variadic macros (`qcpp`), `snprintf`/`vsnprintf` | afoe |  |
 | ⬜ | QCC C99 (frontend only): designated initializers and compound literals (with initializer rework, bugs 16, 17, 34) | afoe |  |
 | ⬜ | QCC C99 (frontend + all 3 backends + qclib): `unsigned long long` / true `uint64_t` (bug 20) and `strtoll`/`strtoull` | afoe |  |
 
@@ -76,5 +77,7 @@
 
 | ✓ | Task | Who | PR |
 |:-:|---|---|---|
+| ✅ | Pure Q9 x86 boot image (0 external binaries: `kernel_x86`, `init`, `ioman_x86`, `scf`/`sc16550`/`null`, `sysgo`, `q9sh`, `echo`/`mdir`/`mfree`/`procs` + QEMU smoke test) | afoe | Q9-OS #81 |
+| ⬜ | Pure Q9 x86 image step 2: `pipe_x86`, `rbf_x86`, `ata_x86` + bootable `/dd` disk image & file commands | afoe |  |
 | ⬜ | Make the x86 library build |  |  |
 | ⬜ | math, env, errno, dir also for x86 |  |  |
