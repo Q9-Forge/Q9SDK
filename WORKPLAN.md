@@ -15,7 +15,7 @@
 | ✅ | Common kernel policy & trace layer (`q9k_time`, `q9k_sched`, `q9k_event`, `q9k_sig`, `q9k_sema`, `q9k_alarm`, `q9k_trace`), 102-config host tests & 3-CPU regression | afoe | Q9-OS branch `common-Kernel` (not merged) |
 | ✅ | Kernel architecture docs v0.2 (`kernel_architecture.md` / `_de.md`, 3-CPU state & ABI boundaries) | afoe | Q9-OS branch `common-Kernel` (not merged) |
 | ⬜ | Network: RPC client (phase E) |  |  |
-| ⬜ | Start and function test of all tools as a script in the repository |  |  |
+| ✅ | Start and function test of all tools as a script in the repository | afoe | Q9-Tools #27 |
 | ✅ | QCC C99 step 1a (frontend/headers): `inline`, `restrict`, `<inttypes.h>` | afoe | Q9-QCC #78 |
 | ✅ | QCC C99 step 1b (frontend): `__func__` | afoe | Q9-QCC #79 |
 | ✅ | QCC C99 step 1c (frontend/headers): `_Bool` and `<stdbool.h>` | afoe | Q9-QCC #80 |
