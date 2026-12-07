@@ -80,5 +80,6 @@
 |:-:|---|---|---|
 | ✅ | Pure Q9 x86 boot image (0 external binaries: `kernel_x86`, `init`, `ioman_x86`, `scf`/`sc16550`/`null`, `sysgo`, `q9sh`, `echo`/`mdir`/`mfree`/`procs` + QEMU smoke test) | afoe | Q9-OS #81 |
 | ✅ | Pure Q9 x86 image step 2: `pipe_x86`, `rbf_x86`, `ata_x86` + bootable `/dd` disk image & file commands (`dir`/`list`/`copy`/`del`/`makdir`/`chd`, `Q$Load`, 32/32 QEMU checks) | afoe | Q9-OS #82 |
+| ✅ | Pure Q9 x86 image step 3: `/dd/SYS/startup` boot execution + disk-resident `/dd/CMDS` utilities (`ident`, `date`, `tmode`, `login`, `tsmon`, 42/42 QEMU checks) | afoe | Q9-OS #83 |
 | ⬜ | Make the x86 library build |  |  |
 | ⬜ | math, env, errno, dir also for x86 |  |  |
