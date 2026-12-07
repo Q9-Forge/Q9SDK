@@ -20,7 +20,8 @@
 | ✅ | QCC C99 step 1b (frontend): `__func__` | afoe | Q9-QCC #79 |
 | ✅ | QCC C99 step 1c (frontend/headers): `_Bool` and `<stdbool.h>` | afoe | Q9-QCC #80 |
 | ✅ | QCC C99 step 1d (frontend): `for`-init declarations with loop-local scope | afoe | Q9-QCC #81 |
-| ⬜ | QCC C99 (frontend/qcpp/qclib only, no backend changes): flexible array members, variadic macros (`qcpp`), `snprintf`/`vsnprintf` | afoe |  |
+| ✅ | QCC C99 step 1e (frontend): flexible array members (`struct S { int n; char data[]; };`) | afoe | Q9-QCC #82 |
+| ⬜ | QCC C99 step 2 (qcpp/qclib only, no backend changes): variadic macros (`...`/`__VA_ARGS__` in `qcpp`), `snprintf`/`vsnprintf` | afoe |  |
 | ⬜ | QCC C99 (frontend only): designated initializers and compound literals (with initializer rework, bugs 16, 17, 34) | afoe |  |
 | ⬜ | QCC C99 (frontend + all 3 backends + qclib): `unsigned long long` / true `uint64_t` (bug 20) and `strtoll`/`strtoull` | afoe |  |
 
