@@ -7,7 +7,7 @@
 #              booting the pure Q9 x86 image (x86, run-x86, test-x86), and running quick SDK tests
 #              (test). Performs no downloads, never uses sudo, and contains no hard-coded user paths.
 # Owner:       gud / afoe
-# Version:     0.10
+# Version:     0.11
 #
 # This file is part of the Q9-Forge repository. See https://github.com/Q9-Forge.
 #
@@ -16,6 +16,8 @@
 # Date    | Ver.| Description                                                              | By
 #---------+-----+--------------------------------------------------------------------------+------
 # 26-12-07| 0.10| Initial version                                                          | gud
+# 26-12-07| 0.11| Build ARM64 host DEVTOOLS (qirarm64, qoarm64, qrarm64, qlarm64) in       | gud
+#         |     | devtools command directly into $Q9SDK/DEVTOOLS/$Q9_HOSTDIR/BIN/          |
 #---------+-----+--------------------------------------------------------------------------+------
 #
 # Usage: ./q9setup.sh [--dry-run] [--repos-dir DIR] <check|devtools|x86|run-x86|test-x86|test>
@@ -35,8 +37,8 @@ Usage: ./q9setup.sh [options] <command>
 
 Commands:
   check       Run ./q9doctor.sh to inspect host tools, repos, DEVTOOLS and targets
-  devtools    Build host DEVTOOLS (qmake, Q9-QCC toolchain, host Q9-Tools) into
-              $Q9SDK/DEVTOOLS/$Q9_HOSTDIR/BIN/
+  devtools    Build host DEVTOOLS (qmake, Q9-QCC 68k + ARM64 toolchains, host Q9-Tools)
+              into $Q9SDK/DEVTOOLS/$Q9_HOSTDIR/BIN/
   x86         Build the pure Q9 x86 image (q9kernel.elf, bootfile, disk.img) into
               $Q9SDK/DIST/x86/ (zero third-party binaries)
   run-x86     Boot $Q9SDK/DIST/x86/ interactively in qemu-system-i386
@@ -159,14 +161,57 @@ case "$cmd" in
             exit 1
         fi
 
-        # 2. Build Q9-QCC host tools via qmake.
-        if [ "$dry_run" -eq 1 ]; then
-            printf '[dry-run] (cd %s && %s -P %s all)\n' "$repo_qcc" "$host_bin/qmake" "$Q9_HOST_CFG"
+        # 2. Build Q9-QCC frontend, driver, optimizer and 68k host DEVTOOLS directly into $host_bin
+        #    (portable across macOS/Linux and writes zero intermediate files into Q9-QCC).
+        c89_extra=""
+        case "$Q9_HOST" in
+            A|I) c89_extra="-Wno-builtin-requires-header" ;;
+        esac
+        [ -f "$repo_qcc/Q9-QCC/src/qcc.c" ] && \
+            run_step "$cc_bin" -std=c89 -O2 -Wall -Wextra \
+                -o "$host_bin/qcc" "$repo_qcc/Q9-QCC/src/qcc.c"
+        [ -f "$repo_qcc/Q9-FRONTEND-C/q9-qcpp/src/qcpp.c" ] && \
+            run_step "$cc_bin" -std=c89 -O2 -Wall -Wextra $c89_extra \
+                -o "$host_bin/qcpp" "$repo_qcc/Q9-FRONTEND-C/q9-qcpp/src/qcpp.c"
+        [ -f "$repo_qcc/Q9-FRONTEND-C/q9-qcir/data/qcc_p.c" ] && \
+            run_step "$cc_bin" -std=c89 -O2 -Wall -Wextra \
+                -o "$host_bin/qcir" "$repo_qcc/Q9-FRONTEND-C/q9-qcir/data/qcc_p.c"
+        [ -f "$repo_qcc/Q9-BACKEND-68K/q9-qir68k/src/qcc_backend_c.cpp" ] && \
+            run_step "$cc_bin" -x c -std=c11 -O2 -Wall -Wextra \
+                -o "$host_bin/qir68k" "$repo_qcc/Q9-BACKEND-68K/q9-qir68k/src/qcc_backend_c.cpp"
+        [ -f "$repo_qcc/Q9-BACKEND-68K/q9-qo68k/src/main.c" ] && \
+            run_step "$cc_bin" -std=c89 -O2 -Wall -Wextra \
+                -o "$host_bin/qo68k" "$repo_qcc/Q9-BACKEND-68K/q9-qo68k/src/main.c"
+        [ -f "$repo_qcc/Q9-OPTIMIZER/q9-qost/src/qost.c" ] && \
+            run_step "$cc_bin" -std=c89 -O2 -Wall -Wextra \
+                -o "$host_bin/qost" "$repo_qcc/Q9-OPTIMIZER/q9-qost/src/qost.c"
+        [ -f "$repo_qcc/Q9-BACKEND-68K/q9-qr68k/src/qr68.c" ] && \
+            run_step "$cc_bin" -std=c89 -O2 -Wall -Wextra $c89_extra \
+                -o "$host_bin/qr68k" "$repo_qcc/Q9-BACKEND-68K/q9-qr68k/src/qr68.c"
+        [ -f "$repo_qcc/Q9-BACKEND-68K/q9-ql68k/src/ql68.c" ] && \
+            run_step "$cc_bin" -std=c89 -O2 -Wall -Wextra $c89_extra \
+                -o "$host_bin/ql68k" "$repo_qcc/Q9-BACKEND-68K/q9-ql68k/src/ql68.c"
+
+        # 3. Build Q9-QCC ARM64 host DEVTOOLS directly into $host_bin (zero writes in Q9-QCC).
+        arm64_dir="$repo_qcc/Q9-BACKEND-ARM64"
+        if [ -d "$arm64_dir" ]; then
+            [ -f "$arm64_dir/q9-qirarm64/src/qcc_arm64_backend_c.cpp" ] && \
+                run_step "$cc_bin" -x c -std=c11 -O2 -Wall -Wextra \
+                    -o "$host_bin/qirarm64" "$arm64_dir/q9-qirarm64/src/qcc_arm64_backend_c.cpp"
+            [ -f "$arm64_dir/q9-qoarm64/src/qoarm64.c" ] && \
+                run_step "$cc_bin" -std=c11 -O2 -Wall -Wextra \
+                    -o "$host_bin/qoarm64" "$arm64_dir/q9-qoarm64/src/qoarm64.c"
+            [ -f "$arm64_dir/q9-qrarm64/src/qrarm64.c" ] && \
+                run_step "$cc_bin" -std=c11 -O2 -Wall -Wextra -I"$arm64_dir/include" \
+                    -o "$host_bin/qrarm64" "$arm64_dir/q9-qrarm64/src/qrarm64.c"
+            [ -f "$arm64_dir/q9-qlarm64/src/qlarm64.c" ] && \
+                run_step "$cc_bin" -std=c11 -O2 -Wall -Wextra -I"$arm64_dir/include" \
+                    -o "$host_bin/qlarm64" "$arm64_dir/q9-qlarm64/src/qlarm64.c"
         else
-            (cd "$repo_qcc" && "$host_bin/qmake" -P "$Q9_HOST_CFG" all)
+            echo "q9setup: Q9-BACKEND-ARM64 not found under $repo_qcc; skipped ARM64 host tools"
         fi
 
-        # 3. Build Q9-Tools host utilities (iso2kr, kr2iso, xiz) if Q9-Tools is available.
+        # 4. Build Q9-Tools host utilities (iso2kr, kr2iso, xiz) if Q9-Tools is available.
         if [ -n "$repo_tools" ]; then
             [ -f "$repo_tools/DEVELOPMENT/iso2kr/iso2kr.c" ] && \
                 run_step "$cc_bin" -std=c99 -O2 "$repo_tools/DEVELOPMENT/iso2kr/iso2kr.c" -o "$host_bin/iso2kr"

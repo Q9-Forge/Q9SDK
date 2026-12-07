@@ -36,7 +36,7 @@ Liegen die Q9-Repositories (`Q9-OS`, `Q9-QCC`, `Q9-Tools`, `Q9-Flux`) nebeneinan
 
 ## 3. Host-DEVTOOLS bauen
 
-Alle Befehle lassen sich zuerst risikofrei mit `--dry-run` anzeigen. Danach baut `q9setup.sh devtools` `qmake`, die `Q9-QCC`-Toolchain und die Host-Werkzeuge (`iso2kr`, `kr2iso`, `xiz`) nach `$Q9SDK/DEVTOOLS/$Q9_HOSTDIR/BIN/`:
+Alle Befehle lassen sich zuerst risikofrei mit `--dry-run` anzeigen. Danach baut `q9setup.sh devtools` `qmake`, die `Q9-QCC`-68k- und ARM64-Host-Toolchains (inkl. `qirarm64`, `qoarm64`, `qrarm64`, `qlarm64`) sowie die Host-Werkzeuge (`iso2kr`, `kr2iso`, `xiz`) nach `$Q9SDK/DEVTOOLS/$Q9_HOSTDIR/BIN/`:
 
 ```sh
 ./q9setup.sh --dry-run devtools
