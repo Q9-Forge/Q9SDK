@@ -10,6 +10,10 @@
 | ✅ | C library: `assert.h`, `_os_setcrc`, `_os_gs_fdaddr`, `_os_getime`, `sethostname` | afoe | Q9-QCC #75 |
 | ✅ | QCC: signed/unsigned `char` and `short` in the IR, all backends (bug 15; ARM64 bug 36) | afoe | Q9-QCC #67 |
 | ✅ | QCC: `float` as a real 4-byte type (arithmetic stays `double`) | afoe | Q9-QCC #67 |
+| ✅ | Coding-rules cleanup and ARM64 test fixtures | afoe | Q9-OS #76, Q9-Tools #22 |
+| ✅ | Common kernel base (`kernel_common`, 13 components: base, endian, modcheck, string, arena, errno, module, initmod, moddir, ringbuf, date, bitmap, fmt) | afoe | Q9-OS branch `common-Kernel` (not merged) |
+| ✅ | Common kernel policy & trace layer (`q9k_time`, `q9k_sched`, `q9k_event`, `q9k_sig`, `q9k_sema`, `q9k_alarm`, `q9k_trace`), 102-config host tests & 3-CPU regression | afoe | Q9-OS branch `common-Kernel` (not merged) |
+| ✅ | Kernel architecture docs v0.2 (`kernel_architecture.md` / `_de.md`, 3-CPU state & ABI boundaries) | afoe | Q9-OS branch `common-Kernel` (not merged) |
 | ⬜ | Network: RPC client (phase E) |  |  |
 | ⬜ | Start and function test of all tools as a script in the repository |  |  |
 
@@ -24,7 +28,9 @@
 | ✅ | ARM64 tool runtime expansion, command manifest (`commands.json`), bootfile `ident` & memory reporting | Boisy | Q9-Tools #21 |
 | ✅ | Bring the kernel branch `work/pi400-native` onto `main` (keep #70–#74) | Boisy | Q9-OS #75, Q9-Tools #21 |
 | ⬜ | Kernel: link accounting | Boisy |  |
-| ⬜ | Kernel: exit does not release explicit links (after the common base) | Boisy |  |
+| ✅ | Kernel: exit does not release explicit links (after the common base) | Boisy | Q9-OS #78, Q9-Tools #24 |
+| ✅ | `count`: read stdin when no file operands are supplied | Boisy | Q9-Tools #25 |
+| ⬜ | PIPEMAN and concurrent shell pipelines | Boisy | Q9-OS #79 (open) |
 | ✅ | Packager: accept 128-bit literal loads (reloc 299) | Boisy | Q9-OS #75 |
 | ✅ | Check `MODULE_FORMAT.md`/`ABI.md` against the loader and the linkers | Boisy | Q9-OS #75 |
 | ✅ | Q9-Flux and `q9boot.elf` supply memory ranges for the new kernel | afoe | Q9-OS #77, Q9-Flux #8 |
@@ -41,7 +47,7 @@
 | ✅ | `size_t`, `ptrdiff_t`, `intptr_t` with 64 bits on ARM64 (Q9-DEFS) | afoe | Q9-QCC #67 |
 | ✅ | qclib arm64: `vfprintf`, `vprintf`, `vsprintf`; `printf` `%l` with 64 bits | afoe | Q9-QCC #67 |
 | ⬜ | QCC: initializer lists with addresses (arrays, structures; bug 34) |  |  |
-| ⬜ | Rebuild the library and the native compiler image |  |  |
+| ✅ | Rebuild the library and the native compiler image | afoe | Q9-QCC #67, #75 |
 | ⬜ | Link the clang tools against the library, remove the port runtime |  |  |
 
 ## 68K
@@ -58,6 +64,10 @@
 | ✅ | Decide the open calling-convention questions (`tc_` prefix, `static`, fallback mode) | afoe | Q9-QCC #68 |
 | ✅ | One calling convention, remove the adapters | afoe | Q9-QCC #68–#74, #76, Q9-Flux #10 |
 | ✅ | Tools red/yellow: `events`, `mdir`/`devs`/`procs`, `mbr`, `ident`, MEDIA `-?` | afoe | Q9-Tools #23, #26, Q9-Flux #9 |
+| ✅ | Q9-Flux 68k: fix Musashi `FMOVEM` EA evaluation & predecrement order | afoe | Q9-Flux #10 |
+| ✅ | 68k I/O manager, managers, drivers & cmds: replace obsolete `qir68k -os9` with `-native` | afoe | Q9-OS #80 |
+| ✅ | Rebuild local 68k SDK (`Q9-Flux-68k`, adapter-free `qclib`/QCC, native `CMDS_QCC`, 68 `Q9-Tools`) | afoe | local SDK (Q9-QCC #75, #76, Q9-Flux #10) |
+| ⬜ | `qost`: remove C99 `strtoll`/`strtoull`/`uint64_t` dependency so `[ACA]` (`-std=c89`) and 68k cross-build succeed |  |  |
 
 ## x86
 
