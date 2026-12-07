@@ -5,6 +5,7 @@ version and a detailed German one (`_de`).
 
 | Chapter | English | Deutsch |
 |---|---|---|
+| Quickstart | [QUICKSTART.md](QUICKSTART.md) | [QUICKSTART_de.md](QUICKSTART_de.md) |
 | 1 Overview | to follow | folgt |
 | 2 SDK structure | [02_sdk_structure.md](02_sdk_structure.md) | [02_sdk_structure_de.md](02_sdk_structure_de.md) |
 | 3 Building (qmake) | [03_building_qmake.md](03_building_qmake.md) | [03_building_qmake_de.md](03_building_qmake_de.md) |
