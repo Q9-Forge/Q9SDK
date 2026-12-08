@@ -14,7 +14,7 @@
 | ✅ | Common kernel base (`kernel_common`, 13 components: base, endian, modcheck, string, arena, errno, module, initmod, moddir, ringbuf, date, bitmap, fmt) | afoe | Q9-OS branch `common-Kernel` (not merged) |
 | ✅ | Common kernel policy, trace, IRQ, lock & proc layer (`q9k_time`, `q9k_sched`, `q9k_event`, `q9k_sig`, `q9k_sema`, `q9k_alarm`, `q9k_trace`, `q9k_irqtab`, `q9k_lock`, `q9k_proc`), 120-config host tests & 3-CPU regression | afoe | Q9-OS branch `common-Kernel` (not merged) |
 | ✅ | Kernel architecture docs v0.2 (`kernel_architecture.md` / `_de.md`, 3-CPU state & ABI boundaries) | afoe | Q9-OS branch `common-Kernel` (not merged) |
-| ⬜ | Network: RPC client (phase E) |  |  |
+| ⏸️ | Network: RPC client (phase E), deferred |  |  |
 | ✅ | Start and function test of all tools as a script in the repository | afoe | Q9-Tools #27 |
 | ✅ | SDK onboarding & setup scripts (`q9doctor.sh`, `q9setup.sh` for all 16 host DEVTOOLS & pure x86 image, `QUICKSTART` EN/DE) | afoe | Q9SDK #52, #54 |
 | ✅ | QCC C99 step 1a (frontend/headers): `inline`, `restrict`, `<inttypes.h>` | afoe | Q9-QCC #78 |
@@ -100,6 +100,27 @@
 | ✅ | Pure Q9 x86 boot image (0 external binaries: `kernel_x86`, `init`, `ioman_x86`, `scf`/`sc16550`/`null`, `sysgo`, `q9sh`, `echo`/`mdir`/`mfree`/`procs` + QEMU smoke test) | afoe | Q9-OS #81 |
 | ✅ | Pure Q9 x86 image step 2: `pipe_x86`, `rbf_x86`, `ata_x86` + bootable `/dd` disk image & file commands (`dir`/`list`/`copy`/`del`/`makdir`/`chd`, `Q$Load`, 32/32 QEMU checks) | afoe | Q9-OS #82 |
 | ✅ | Pure Q9 x86 image step 3: `/dd/SYS/startup` boot execution + disk-resident `/dd/CMDS` utilities (`ident`, `date`, `tmode`, `login`, `tsmon`, 42/42 QEMU checks) | afoe | Q9-OS #83 |
-| ⬜ | Make the x86 library build |  |  |
+| ✅ | x86 CLib: build portable library and experimental runtime candidate; QEMU backend, CLib and mock-service checks | afoe | Q9-QCC #96 |
 | ⬜ | math, env, errno, dir also for x86 |  |  |
 | ⬜ | QCC x86 backend: address initializers in data (`&v`, `&t[i]`, structure fields; bug 34 on x86) |  |  |
+
+| ⬜ | x86 CLib: validate service bridge, parameter blocks and system calls on Q9/x86 | afoe | Q9-QCC #96 |
+| ⬜ | x86 CLib: verify internal variadic calling convention and formatting adapters; add floating-point formatting and arithmetic support | afoe | Q9-QCC #96 |
+| ⬜ | x86 runtime: startup, process-local data, loader relocations and loadable modules | afoe | |
+| ⬜ | SYSTEM tools: complete x86 builds, resolve missing headers and CLib services; run tools on Q9/x86 | afoe | Q9-Tools #29 |
+| ✅ | SYSTEM: compile x86 `free` with integer arithmetic and fix x86 `procs` structure name | afoe | Q9-Tools #29 |
+| ⬜ | `free`: implement and validate x86 `_os9_gs_free` / file-manager status support | afoe | |
+| ⬜ | `pwd`: determine and implement a verified x86 current-directory query | afoe | |
+| ⬜ | Rebuild and validate affected tools on 68k and ARM64, including target execution | afoe | |
+
+## Object inspection and libraries (all architectures)
+
+| ✓ | Task | Who | PR |
+|:-:|---|---|---|
+| ✅ | `ident`: ELF32/ELF64 class, byte order, type and machine identification; x64, RISC-V 32/64 and other machine names | afoe | Q9-Tools #29 |
+| ✅ | Shared ROF member reader and initial `rdump`: list concatenated members and section sizes, with malformed-input checks | afoe | Q9-Tools #29 |
+| ⬜ | `ident`: support additional OS-9 module variants (including ColdFire and H8) using verified specifications or sample files | afoe | |
+| ⬜ | `ident` and `rdump`: verify all three target builds and execution; validate ARM64 ROF inspection on target | afoe | Q9-Tools #29 |
+| ⬜ | `rdump`: display symbols, references and relocations; support indexed LIB-GEN archives and additional verified ROF variants | afoe | |
+| ⬜ | Library manager: list, create, add, replace, extract and remove members; define and validate indexed-library support | afoe | |
+| ⬜ | Q9SDK: update Q9-QCC and Q9-Tools submodule references to include merged work and verify SDK build | afoe | Q9-QCC #96, Q9-Tools #29 |
