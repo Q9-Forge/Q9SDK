@@ -26,8 +26,18 @@
 | ✅ | QCC C99 step 2b (`qclib`): `snprintf` / `vsnprintf` (68k & ARM64) | afoe | Q9-QCC #84 |
 | ✅ | QCC C99 step 3a-1 (frontend): array designated initializers (`[idx] = val`) and trailing comma | afoe | Q9-QCC #85 |
 | ✅ | QCC C99 step 3a-2 (frontend): struct designated initializers (`.field = val`) | afoe | Q9-QCC #86 |
-| ⬜ | QCC C99 step 3b (frontend): compound literals (`(struct S){ ... }`, `(T[]){ ... }`, with initializer rework bugs 16, 17, 34) | afoe |  |
-| ⬜ | QCC C99 (frontend + all 3 backends + qclib): `unsigned long long` / true `uint64_t` (bug 20) and `strtoll`/`strtoull` | afoe |  |
+| ✅ | QCC C99 step 3b (frontend): compound literals (`(struct S){ ... }`, `(T[]){ ... }`, `&(T){ ... }`; run-time values in the items) | afoe | Q9-QCC #87, #94 |
+| ✅ | QCC C99 (frontend + all 3 backends + qclib): `unsigned long long` / true `uint64_t` (bug 20) and `strtoll`/`strtoull` | afoe | Q9-QCC #88, #89 |
+| ✅ | QCC C99 package 1: `qcpp -std=c99`, `_Pragma`, empty macro arguments, C99 headers, `llabs`, `va_copy`, `printf` length modifiers, x86 `vsnprintf` | afoe | Q9-QCC #88 |
+| ✅ | QCC C99 package 3: constant-expression and address initializers, enums, arrays of structures, 64-bit integers on x86 | afoe | Q9-QCC #90 |
+| ✅ | QCC: silent KNOWN_BUGS 1, 2, 3, 10, 18, 21 fixed; self-translation of the compiler runs again | afoe | Q9-QCC #91 |
+| ✅ | QCC: `long long` and `double` passed and returned by value on 68k and x86 (bug 32) | afoe | Q9-QCC #92 |
+| ✅ | QCC: float suffixes `f`/`l` and `.5`, string literals over 256 bytes, `u[i][j]` on arrays of pointers (bug 37), `unsigned int` <-> `double` without sign errors | afoe | Q9-QCC #94 |
+| ✅ | QCC: pointers to arrays `T (*p)[N]` (global, partial index, rows of structures; bug 19) | afoe | Q9-QCC #95 |
+| ✅ | QCC tools without fixed table limits: `qcir`, `qir68k`, `qr68`, `ql68` grow their tables on demand (only 255 structures/signatures stay) | afoe | Q9-QCC #95 |
+| ⬜ | QCC: dynamic tables also in the ARM64 and x86 backends, assemblers and linkers | afoe |  |
+| ⬜ | QCC: `-msoft-float` with an own floating-point library (all targets) | afoe |  |
+| ⬜ | qclib: memory functions with `void *` instead of `char *` (bug 26) |  |  |
 
 ## ARM64
 
@@ -58,9 +68,10 @@
 | ✅ | QCC: initialized pointers (bugs 34, 35) | afoe | Q9-QCC #67 |
 | ✅ | `size_t`, `ptrdiff_t`, `intptr_t` with 64 bits on ARM64 (Q9-DEFS) | afoe | Q9-QCC #67 |
 | ✅ | qclib arm64: `vfprintf`, `vprintf`, `vsprintf`; `printf` `%l` with 64 bits | afoe | Q9-QCC #67 |
-| ⬜ | QCC: initializer lists with addresses (arrays, structures; bug 34) |  |  |
+| ✅ | QCC: initializer lists with addresses (arrays, structures; bug 34) | afoe | Q9-QCC #90 |
 | ✅ | Rebuild the library and the native compiler image | afoe | Q9-QCC #67, #75 |
 | ⬜ | Link the clang tools against the library, remove the port runtime |  |  |
+| ⬜ | `qirarm64`: remove the workaround for bug 19 (flat argument buffer), QCC handles 2D parameters now | afoe |  |
 
 ## 68K
 
@@ -80,6 +91,7 @@
 | ✅ | 68k I/O manager, managers, drivers & cmds: replace obsolete `qir68k -os9` with `-native` | afoe | Q9-OS #80 |
 | ✅ | Rebuild local 68k SDK (`Q9-Flux-68k`, adapter-free `qclib`/QCC, native `CMDS_QCC`, 68 `Q9-Tools`) | afoe | local SDK (Q9-QCC #75, #76, Q9-Flux #10) |
 | ✅ | `qost`: remove C99 `strtoll`/`strtoull`/`uint64_t` dependency so `[ACA]` (`-std=c89`) and 68k cross-build succeed | afoe | Q9-QCC #77 |
+| ✅ | Parsec port runs on the 68030 again (PMMU fault, lexer table 2048 rows); generated parser identical to the host | afoe | Q9-QCC #93 |
 
 ## x86
 
@@ -90,3 +102,4 @@
 | ✅ | Pure Q9 x86 image step 3: `/dd/SYS/startup` boot execution + disk-resident `/dd/CMDS` utilities (`ident`, `date`, `tmode`, `login`, `tsmon`, 42/42 QEMU checks) | afoe | Q9-OS #83 |
 | ⬜ | Make the x86 library build |  |  |
 | ⬜ | math, env, errno, dir also for x86 |  |  |
+| ⬜ | QCC x86 backend: address initializers in data (`&v`, `&t[i]`, structure fields; bug 34 on x86) |  |  |
