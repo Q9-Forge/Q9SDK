@@ -14,7 +14,7 @@
 | ✅ | Common kernel base (`kernel_common`, 13 components: base, endian, modcheck, string, arena, errno, module, initmod, moddir, ringbuf, date, bitmap, fmt) | afoe | Q9-OS branch `common-Kernel` (not merged) |
 | ✅ | Common kernel policy, trace, IRQ, lock & proc layer (`q9k_time`, `q9k_sched`, `q9k_event`, `q9k_sig`, `q9k_sema`, `q9k_alarm`, `q9k_trace`, `q9k_irqtab`, `q9k_lock`, `q9k_proc`), 120-config host tests & 3-CPU regression | afoe | Q9-OS branch `common-Kernel` (not merged) |
 | ✅ | Kernel architecture docs v0.2 (`kernel_architecture.md` / `_de.md`, 3-CPU state & ABI boundaries) | afoe | Q9-OS branch `common-Kernel` (not merged) |
-| ⬜ | Network: RPC client (phase E) |  |  |
+| ⏸ | Network: RPC client (phase E, deferred) |  |  |
 | ✅ | Start and function test of all tools as a script in the repository | afoe | Q9-Tools #27 |
 | ✅ | SDK onboarding & setup scripts (`q9doctor.sh`, `q9setup.sh` for all 16 host DEVTOOLS & pure x86 image, `QUICKSTART` EN/DE) | afoe | Q9SDK #52, #54 |
 | ✅ | QCC C99 step 1a (frontend/headers): `inline`, `restrict`, `<inttypes.h>` | afoe | Q9-QCC #78 |
@@ -100,6 +100,13 @@
 | ✅ | Pure Q9 x86 boot image (0 external binaries: `kernel_x86`, `init`, `ioman_x86`, `scf`/`sc16550`/`null`, `sysgo`, `q9sh`, `echo`/`mdir`/`mfree`/`procs` + QEMU smoke test) | afoe | Q9-OS #81 |
 | ✅ | Pure Q9 x86 image step 2: `pipe_x86`, `rbf_x86`, `ata_x86` + bootable `/dd` disk image & file commands (`dir`/`list`/`copy`/`del`/`makdir`/`chd`, `Q$Load`, 32/32 QEMU checks) | afoe | Q9-OS #82 |
 | ✅ | Pure Q9 x86 image step 3: `/dd/SYS/startup` boot execution + disk-resident `/dd/CMDS` utilities (`ident`, `date`, `tmode`, `login`, `tsmon`, 42/42 QEMU checks) | afoe | Q9-OS #83 |
-| ⬜ | Make the x86 library build |  |  |
-| ⬜ | math, env, errno, dir also for x86 |  |  |
+| ✅ | x86 Q9-QCLIB: build `qclib.r` and `runtime-candidate`; add the missing `src/format_adapters.sx86`, `src/q9_trap.sx86` and `tests/external_pair.sx86` (experimental, target service bridge still to validate) | afoe | Q9-QCC #96 |
+| ⬜ | x86 Q9-DEFS: add the required `module.h`, `process.h`, `setsys.h`, `sg_codes.h`, `UNIX/stat.h`, `RPC/rpc.h`, `SPF/BSD/netdb.h` and `SPF/BSD/netinet/in.h` interfaces | afoe |  |
+| ⬜ | x86 C library: complete `math`, `env`, `errno` and `dir`; add floating-point `printf`, append mode and timezone support | afoe |  |
+| ⬜ | x86 startup and ABI: implement startup, process-local data addressing, relocations and loader support; replace the single-image prototype with a linkable executable/module path | afoe |  |
+| ⬜ | x86 system services: confirm trap and parameter-block layouts on a guest; complete file, process, module and event bindings, including append, link/unlink, `F$CpyMem` and process/module directory blocks | afoe |  |
+| ⬜ | x86 filesystem ABI: use the native 64-byte RBF directory records with 44-byte names and PCF DOS records; make directory traversal file-manager-aware | afoe |  |
+| ⬜ | x86 networking: implement socket and netdb bindings; RPC transport remains deferred (common memory XDR is already implemented) | afoe |  |
+| ⬜ | x86 Q9-Tools: turn the object inventory and diagnostic links into fully linked native commands; port available sources, implement missing command sources, then add x86 build/start/function status | afoe |  |
+| ⬜ | x86 SDK integration: install the native library and command set in the pure x86 image and validate the full build/link/boot path | afoe |  |
 | ⬜ | QCC x86 backend: address initializers in data (`&v`, `&t[i]`, structure fields; bug 34 on x86) |  |  |
