@@ -26,10 +26,6 @@
 | ✅ | QCC C99 step 2b (`qclib`): `snprintf` / `vsnprintf` (68k & ARM64) | afoe | Q9-QCC #84 |
 | ✅ | QCC C99 step 3a-1 (frontend): array designated initializers (`[idx] = val`) and trailing comma | afoe | Q9-QCC #85 |
 | ✅ | QCC C99 step 3a-2 (frontend): struct designated initializers (`.field = val`) | afoe | Q9-QCC #86 |
-<<<<<<< HEAD
-| ⬜ | QCC C99 step 3b (frontend): compound literals (`(struct S){ ... }`, `(T[]){ ... }`, with initializer rework bugs 16, 17, 34) | Ada |  |
-| ⬜ | QCC C99 (frontend + all 3 backends + qclib): `unsigned long long` / true `uint64_t` (bug 20) and `strtoll`/`strtoull` | Ada |  |
-=======
 | ✅ | QCC C99 step 3b (frontend): compound literals (`(struct S){ ... }`, `(T[]){ ... }`, `&(T){ ... }`; run-time values in the items) | afoe | Q9-QCC #87, #94 |
 | ✅ | QCC C99 (frontend + all 3 backends + qclib): `unsigned long long` / true `uint64_t` (bug 20) and `strtoll`/`strtoull` | afoe | Q9-QCC #88, #89 |
 | ✅ | QCC C99 package 1: `qcpp -std=c99`, `_Pragma`, empty macro arguments, C99 headers, `llabs`, `va_copy`, `printf` length modifiers, x86 `vsnprintf` | afoe | Q9-QCC #88 |
@@ -42,7 +38,6 @@
 | ⬜ | QCC: dynamic tables also in the ARM64 and x86 backends, assemblers and linkers | afoe |  |
 | ⬜ | QCC: `-msoft-float` with an own floating-point library (all targets) | afoe |  |
 | ⬜ | qclib: memory functions with `void *` instead of `char *` (bug 26) |  |  |
->>>>>>> origin/main
 
 ## ARM64
 
@@ -105,8 +100,7 @@
 | ✅ | Pure Q9 x86 boot image (0 external binaries: `kernel_x86`, `init`, `ioman_x86`, `scf`/`sc16550`/`null`, `sysgo`, `q9sh`, `echo`/`mdir`/`mfree`/`procs` + QEMU smoke test) | afoe | Q9-OS #81 |
 | ✅ | Pure Q9 x86 image step 2: `pipe_x86`, `rbf_x86`, `ata_x86` + bootable `/dd` disk image & file commands (`dir`/`list`/`copy`/`del`/`makdir`/`chd`, `Q$Load`, 32/32 QEMU checks) | afoe | Q9-OS #82 |
 | ✅ | Pure Q9 x86 image step 3: `/dd/SYS/startup` boot execution + disk-resident `/dd/CMDS` utilities (`ident`, `date`, `tmode`, `login`, `tsmon`, 42/42 QEMU checks) | afoe | Q9-OS #83 |
-<<<<<<< HEAD
-| ⬜ | x86 Q9-QCLIB: build `qclib.r` and `runtime-candidate`; add the missing `src/format_adapters.sx86`, `src/q9_trap.sx86` and `tests/external_pair.sx86` | afoe |  |
+| ✅ | x86 Q9-QCLIB: build `qclib.r` and `runtime-candidate`; add the missing `src/format_adapters.sx86`, `src/q9_trap.sx86` and `tests/external_pair.sx86` (experimental, target service bridge still to validate) | afoe | Q9-QCC #96 |
 | ⬜ | x86 Q9-DEFS: add the required `module.h`, `process.h`, `setsys.h`, `sg_codes.h`, `UNIX/stat.h`, `RPC/rpc.h`, `SPF/BSD/netdb.h` and `SPF/BSD/netinet/in.h` interfaces | afoe |  |
 | ⬜ | x86 C library: complete `math`, `env`, `errno` and `dir`; add floating-point `printf`, append mode and timezone support | afoe |  |
 | ⬜ | x86 startup and ABI: implement startup, process-local data addressing, relocations and loader support; replace the single-image prototype with a linkable executable/module path | afoe |  |
@@ -115,8 +109,4 @@
 | ⬜ | x86 networking: implement socket and netdb bindings; RPC transport remains deferred (common memory XDR is already implemented) | afoe |  |
 | ⬜ | x86 Q9-Tools: turn the object inventory and diagnostic links into fully linked native commands; port available sources, implement missing command sources, then add x86 build/start/function status | afoe |  |
 | ⬜ | x86 SDK integration: install the native library and command set in the pure x86 image and validate the full build/link/boot path | afoe |  |
-=======
-| ⬜ | Make the x86 library build |  |  |
-| ⬜ | math, env, errno, dir also for x86 |  |  |
 | ⬜ | QCC x86 backend: address initializers in data (`&v`, `&t[i]`, structure fields; bug 34 on x86) |  |  |
->>>>>>> origin/main
