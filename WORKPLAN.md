@@ -35,7 +35,9 @@
 | ✅ | QCC: float suffixes `f`/`l` and `.5`, string literals over 256 bytes, `u[i][j]` on arrays of pointers (bug 37), `unsigned int` <-> `double` without sign errors | afoe | Q9-QCC #94 |
 | ✅ | QCC: pointers to arrays `T (*p)[N]` (global, partial index, rows of structures; bug 19) | afoe | Q9-QCC #95 |
 | ✅ | QCC tools without fixed table limits: `qcir`, `qir68k`, `qr68`, `ql68` grow their tables on demand (only 255 structures/signatures stay) | afoe | Q9-QCC #95 |
-| ⬜ | QCC: dynamic tables also in the ARM64 and x86 backends, assemblers and linkers | afoe |  |
+| ✅ | QCC: dynamic tables also in the x86 back end, assembler and linker (`qirx86`, `qrx86`, `qlx86`); the ARM64 tools already grew on demand | afoe | Q9-QCC #97 |
+| ✅ | qcir: initializer lists without fixed limits (formerly 256 values, 64 `double` values, 256 address constants) | afoe | Q9-QCC #98 |
+| ⬜ | qcir: fast lookup of globals (4000 globals take about 4 minutes) | afoe |  |
 | ⬜ | QCC: `-msoft-float` with an own floating-point library (all targets) | afoe |  |
 | ⬜ | qclib: memory functions with `void *` instead of `char *` (bug 26) |  |  |
 
