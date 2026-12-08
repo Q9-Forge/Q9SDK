@@ -110,3 +110,20 @@
 | ⬜ | x86 Q9-Tools: turn the object inventory and diagnostic links into fully linked native commands; port available sources, implement missing command sources, then add x86 build/start/function status | afoe |  |
 | ⬜ | x86 SDK integration: install the native library and command set in the pure x86 image and validate the full build/link/boot path | afoe |  |
 | ⬜ | QCC x86 backend: address initializers in data (`&v`, `&t[i]`, structure fields; bug 34 on x86) |  |  |
+| ⬜ | x86 CLib: validate internal variadic calling convention and formatting adapters; add floating-point arithmetic support | afoe | Q9-QCC #96 |
+| ✅ | SYSTEM: compile x86 `free` with integer arithmetic and fix x86 `procs` structure name | afoe | Q9-Tools #29 |
+| ⬜ | `free`: implement and validate x86 `_os9_gs_free` / file-manager status support | afoe | |
+| ⬜ | `pwd`: determine and implement a verified x86 current-directory query | afoe | |
+| ⬜ | Rebuild and validate affected tools on 68k and ARM64, including target execution | afoe | |
+
+## Object inspection and libraries (all architectures)
+
+| ✓ | Task | Who | PR |
+|:-:|---|---|---|
+| ✅ | `ident`: ELF32/ELF64 class, byte order, type and machine identification; x64, RISC-V 32/64 and other machine names | afoe | Q9-Tools #29 |
+| ✅ | Shared ROF member reader and initial `rdump`: list concatenated members and section sizes, with malformed-input checks | afoe | Q9-Tools #29 |
+| ⬜ | `ident`: support additional OS-9 module variants (including ColdFire and H8) using verified specifications or sample files | afoe | |
+| ⬜ | `ident` and `rdump`: verify all three target builds and execution; validate ARM64 ROF inspection on target | afoe | Q9-Tools #29 |
+| ⬜ | `rdump`: display symbols, references and relocations; support indexed LIB-GEN archives and additional verified ROF variants | afoe | |
+| ⬜ | Library manager: list, create, add, replace, extract and remove members; define and validate indexed-library support | afoe | |
+| ⬜ | Q9SDK: update Q9-QCC and Q9-Tools submodule references to include merged work and verify SDK build | afoe | Q9-QCC #96, Q9-Tools #29 |
