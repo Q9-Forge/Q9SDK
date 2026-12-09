@@ -134,51 +134,54 @@
 
 Source: `QCC_REVIEW_261209.md` (static review of `qcir`/`qcpp`). The claims were checked
 against `qcir` at Q9-QCC 4bdfc38. Corrections to the review: bit-fields are implemented
-(`BFLOAD`/`BFSTORE` in the IR), `p->n->v` and `a.b->c` are generated correctly, and
+(`BFLOAD`/`BFSTORE` in the IR), `p->n->v`, `a.b->c`, `a.b.c` and `s->m[i][j]` are generated
+correctly, flexible array members are already checked, and
 `_Generic` and `u"..."`/`U"..."` belong to C11, not C99. Bug numbers refer to
-`docs/KNOWN_BUGS.md` in Q9-QCC. Priority: **H** high, **M** medium, **L** low.
+`docs/KNOWN_BUGS.md` in Q9-QCC. The annotated review with links to these task IDs is
+`docs/QCC_REVIEW_261209.md` in Q9-QCC. Priority: **H** high, **M** medium, **L** low.
 
 ### QCC (tool chain, diagnostics, back ends)
 
 | ✓ | Task | Who | PR |
 |:-:|---|---|---|
-| ⬜ | **H** C89/C99 conformance suite: one feature test per language clause plus negative tests with the expected message, run on 68k, x86 and ARM64 |  |  |
-| ⬜ | **H** Silent `FAIL`: syntax errors name the construct or the expected token, not only the place (bug 12 and the review checks below) |  |  |
-| ⬜ | **H** Cross-back-end ABI test: function pointers, structure returns, 64-bit parameters and results on 68k, x86 and ARM64 |  |  |
-| ⬜ | **M** Pointer cast to `long long` on 68k and x86 (bug 31; ARM64 has P2Q/Q2P) |  |  |
-| ⬜ | **M** Remaining fixed limits: 255 structures/signatures, identifier and literal lengths, array dimensions, `qcpp` macro and argument nesting |  |  |
-| ⬜ | **M** `qcpp`: `-Dx=a+b` without a second lexer pass, prescan beyond the argument boundary, line numbers across some include combinations |  |  |
-| ⬜ | **L** Warnings in the generated `qcc_p.c` (incompatible `realloc` declaration, pointer plus string) fixed in the generator |  |  |
+| ⬜ | `QCC-1` **H** C89/C99 conformance suite: one feature test per language clause plus negative tests with the expected message, run on 68k, x86 and ARM64 |  |  |
+| ⬜ | `QCC-2` **H** Silent `FAIL`: syntax errors name the construct or the expected token, not only the place (bug 12 and the review checks below) |  |  |
+| ⬜ | `QCC-3` **H** Cross-back-end ABI test: function pointers, structure returns, 64-bit parameters and results on 68k, x86 and ARM64 |  |  |
+| ⬜ | `QCC-4` **M** Pointer cast to `long long` on 68k and x86 (bug 31; ARM64 has P2Q/Q2P) |  |  |
+| ⬜ | `QCC-5` **M** Remaining fixed limits: 255 structures/signatures, identifier and literal lengths, array dimensions, `qcpp` macro and argument nesting |  |  |
+| ⬜ | `QCC-6` **M** `qcpp`: `-Dx=a+b` without a second lexer pass, prescan beyond the argument boundary, line numbers across some include combinations |  |  |
+| ⬜ | `QCC-7` **L** Warnings in the generated `qcc_p.c` (incompatible `realloc` declaration, pointer plus string) fixed in the generator |  |  |
 
 ### C89
 
 | ✓ | Task | Who | PR |
 |:-:|---|---|---|
-| ⬜ | **H** Non-ASCII bytes in string and character literals: `char *s = "ä";` ends with a silent `FAIL` (found while checking the review) |  |  |
-| ⬜ | **H** Static locals: an own internal name per function (bug 8), structures as static locals (bug 6), initializer expressions such as `static int x = 5 + 3;` (bug 12, silent) |  |  |
-| ⬜ | **H** Indexed member chains: `o->syms[i].name`, `strcmp(o->syms[i].name, n)`, `&objs[i].syms[k]` (message), `&a[i].m[k]` (`FAIL`) (bug 29) |  |  |
-| ⬜ | **H** Memory functions with `void *` (bug 26; same task as in "General", announce before starting) |  |  |
-| ⬜ | **M** Structure tags: `typedef struct V V;` before the definition (bug 9), self-reference `typedef struct N { struct N *next; } N;` (bug 23) |  |  |
-| ⬜ | **M** `++`/`--` on an indexed element of every scalar type (bug 7), `sizeof(p[i++])` (bug 11) |  |  |
-| ⬜ | **M** Bit-fields: verify layout, signed fields and initializers on all three back ends, document the result |  |  |
-| ⬜ | **M** Wide literals `L'a'` and `L"..."` with `wchar_t` (C89 already has them; both end with a syntax error today) |  |  |
-| ⬜ | **L** Trigraphs in `qcpp` (for `-std=c89`/`-std=c99`; `??>` is a syntax error today) |  |  |
-| ⬜ | **L** C89 library conformance tests (`errno`, boundary behaviour of `stdio`, `stdlib`, `string`) |  |  |
+| ⬜ | `C89-1` **H** Non-ASCII bytes in string and character literals: `char *s = "ä";` ends with a silent `FAIL` (found while checking the review) |  |  |
+| ⬜ | `C89-2` **H** Static locals: an own internal name per function (bug 8), structures as static locals (bug 6), initializer expressions such as `static int x = 5 + 3;` (bug 12, silent) |  |  |
+| ⬜ | `C89-3` **H** Indexed member chains: `o->syms[i].name`, `strcmp(o->syms[i].name, n)`, `&objs[i].syms[k]` (message), `&a[i].m[k]` (`FAIL`) (bug 29) |  |  |
+| ⬜ | `C89-4` **H** Memory functions with `void *` (bug 26; same task as in "General", announce before starting) |  |  |
+| ⬜ | `C89-5` **M** Structure tags: `typedef struct V V;` before the definition (bug 9), self-reference `typedef struct N { struct N *next; } N;` (bug 23) |  |  |
+| ⬜ | `C89-6` **M** `++`/`--` on an indexed element of every scalar type (bug 7), `sizeof(p[i++])` (bug 11) |  |  |
+| ⬜ | `C89-7` **M** Bit-fields: verify layout, signed fields and initializers on all three back ends, document the result |  |  |
+| ⬜ | `C89-8` **M** Wide literals `L'a'` and `L"..."` with `wchar_t` (C89 already has them; both end with a syntax error today) |  |  |
+| ⬜ | `C89-9` **L** Trigraphs in `qcpp` (for `-std=c89`/`-std=c99`; `??>` is a syntax error today) |  |  |
+| ⬜ | `C89-10` **L** C89 library conformance tests (`errno`, boundary behaviour of `stdio`, `stdlib`, `string`) |  |  |
+| ⬜ | `C89-11` **M** Missing C89 headers `<float.h>` and `<setjmp.h>` (`setjmp`/`longjmp` exist in the 68k library; x86 and ARM64 still to check) |  |  |
 
 ### C99
 
 | ✓ | Task | Who | PR |
 |:-:|---|---|---|
-| ⬜ | **H** Variable-length arrays: implement (`int a[n]`, `sizeof`, `[*]` parameters, typedefs) or reject them with one clear message; today four follow-up errors appear |  |  |
-| ⬜ | **M** Nested designated initializers, nested braces together with repeated designators |  |  |
-| ⬜ | **M** Compound literals: nested literals, lifetime and scope, `&` in every allowed context |  |  |
-| ⬜ | **M** Flexible array members: reject them in unions and before other members, `sizeof` of the structure, initialization |  |  |
-| ⬜ | **M** `inline`: C99 linkage rules (`inline` vs. `extern inline` across translation units) |  |  |
-| ⬜ | **M** `qcpp`: `#if` arithmetic in `intmax_t` (64 bits) as C99 requires |  |  |
-| ⬜ | **M** Library: complete `<inttypes.h>` (`strtoimax`, `imaxabs`, all `PRI`/`SCN` macros), `least`/`fast` types in `<stdint.h>`, `<iso646.h>` |  |  |
-| ⬜ | **L** Hexadecimal floating-point literals (`0x1p-2`) in `qcir` and `printf` `%a` |  |  |
-| ⬜ | **L** Universal character names `\uXXXX` and `\UXXXXXXXX` (after the non-ASCII task in C89) |  |  |
-| ⬜ | **L** `restrict`: document as syntax only (the standard allows ignoring it) |  |  |
-| ⬜ | **L** `<wchar.h>` and `<wctype.h>` (after the wide literals) |  |  |
-| ⬜ | **L** `_Complex`, `_Imaginary`, `<complex.h>`, `<tgmath.h>` (needs the soft-float task or FPU support on every target) |  |  |
+| ⬜ | `C99-1` **H** Variable-length arrays: implement (`int a[n]`, `sizeof`, `[*]` parameters, typedefs) or reject them with one clear message; today four follow-up errors appear |  |  |
+| ⬜ | `C99-2` **M** Nested designated initializers, nested braces together with repeated designators |  |  |
+| ⬜ | `C99-3` **M** Compound literals: nested literals, lifetime and scope, `&` in every allowed context |  |  |
+| ⬜ | `C99-4` **L** Flexible array members: initialization and allocation cases (rejection in unions and before other members and `sizeof` already work) |  |  |
+| ⬜ | `C99-5` **M** `inline`: C99 linkage rules (`inline` vs. `extern inline` across translation units) |  |  |
+| ⬜ | `C99-6` **M** `qcpp`: `#if` arithmetic in `intmax_t` (64 bits) as C99 requires |  |  |
+| ⬜ | `C99-7` **M** Library: complete `<inttypes.h>` (`strtoimax`, `imaxabs`, all `PRI`/`SCN` macros), `least`/`fast` types in `<stdint.h>`, `<iso646.h>` |  |  |
+| ⬜ | `C99-8` **L** Hexadecimal floating-point literals (`0x1p-2`) in `qcir` and `printf` `%a` |  |  |
+| ⬜ | `C99-9` **L** Universal character names `\uXXXX` and `\UXXXXXXXX` (after the non-ASCII task in C89) |  |  |
+| ⬜ | `C99-10` **L** `restrict`: document as syntax only (the standard allows ignoring it) |  |  |
+| ⬜ | `C99-11` **L** `<wchar.h>` and `<wctype.h>` (after the wide literals) |  |  |
+| ⬜ | `C99-12` **L** `_Complex`, `_Imaginary`, `<complex.h>`, `<tgmath.h>` (needs the soft-float task or FPU support on every target) |  |  |
 | ⏸ | C11 (`_Generic`, `_Static_assert`, `_Alignas`, `_Alignof`, `_Atomic`, `_Noreturn`, `u"..."`): only after the C99 baseline |  |  |
