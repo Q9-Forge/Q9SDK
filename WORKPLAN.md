@@ -118,6 +118,42 @@
 | ⬜ | `pwd`: determine and implement a verified x86 current-directory query | afoe | |
 | ⬜ | Rebuild and validate affected tools on 68k and ARM64, including target execution | afoe | |
 
+## Repository cleanup (agreed with Boisy, 2026-12-11)
+
+Before further QCC work the repositories get clear responsibilities without duplicate
+implementations: Q9-OS holds the system (kernel, managers, drivers), Q9-Tools every command,
+Q9-Flux every emulator.
+
+| ✓ | Task | Who | PR |
+|:-:|---|---|---|
+| ⬜ | `REPO-1` Q9-OS: bring `common-Kernel` (30 own commits) and `main` (55 commits since, including the unified kernel sources of #86) together; `main` stays the main line | afoe, Boisy |  |
+| ⬜ | `REPO-2` All system commands in Q9-Tools with shared sources across the architectures: merge the shared ports (`ports/common`, `esp32`, `riscv64`, `x86`), then move the commands of Q9-OS `cmds/` that are ordinary commands | Boisy, afoe | Q9-Tools #32 (open) |
+| ⬜ | `REPO-3` Emulator code into Q9-Flux: inventory first (Q9-OS has QEMU/Musashi start scripts and emulator tests, e.g. `kernel/kernel_x86/run_qemu_*.sh`, `ioman/tests/q9ioman_68k_emutest.*`, `tools/image/x86/run_x86_qemu.sh`), then move what belongs to the emulators | afoe |  |
+
+## New target systems and compilers
+
+qmake names a configuration with three letters: build workstation, compiler, target system
+(Q9-Make README). The workstations stay as they are. New target systems: `E` = Q9 ESP32 (Xtensa
+LX6), `Y` = Q9 RV64; the existing `V` (`Q9 RISCV`, in fact RISC-V 32) is renamed Q9 RV32. The
+compiler letters stay generic (`G` = GCC, `C` = Clang, `Q` = QCC); the target block selects the
+program, for example `[target: GCC Q9 ESP32]` the Espressif `xtensa-esp32-elf-gcc`. Resulting
+configurations, for example `AGE`, `AGY`, `ACY`, `AGV`, `AQV`, `ACP`, `ACM`; the other
+workstations follow from the blocks. Teensy 4.1 (Cortex-M7) is left out until an emulator exists.
+
+| ✓ | Task | Who | PR |
+|:-:|---|---|---|
+| ⬜ | `TGT-1` Merge Q9-Tools #32: Q9-OS `main` already builds ESP32 and RV64 commands from `Q9-Tools/ports/esp32`, `ports/riscv64` and `ports/common`, which exist only in that PR (same task as `REPO-2`) | Boisy, afoe | Q9-Tools #32 (open) |
+| ⬜ | `TGT-2` qmake: system letters `E` = Q9 ESP32, `Y` = Q9 RV64, `V` renamed Q9 RV32 (`qmake.conf`, `qmake.blocks.conf`, README tables, `tests/blocks_test.sh`) | afoe |  |
+| ⬜ | `TGT-3` qmake: target blocks `[target: GCC Q9 ESP32]`, `[target: GCC Q9 RV64]`, `[target: GCC Q9 RV32]` (`riscv64-elf-gcc` serves both), `[target: Clang Q9 X86]`, `[target: Clang Q9 ARM64]`, `[target: Clang Q9 RV64]`; tool paths from the local configuration, not from the repository | afoe |  |
+| ⬜ | `TGT-4` qmake: pattern sections in q9makefiles (for example `[target: * Q9 *]`), then collapse the identical per-configuration sections of the 110 Q9-Tools q9makefiles (`SYSTEM/free` has 16) | afoe |  |
+| ⬜ | `TGT-5` Compiler wrapper per target with the command line of `qcc` (`-o module`, `-I`, `-c`, `--stack`): compile with the port runtime, link, package the ELF file as a Q9 module (from `kernel_riscv64/build_modules.py` and `kernel_esp32/modules.py`); placed beside the ports in Q9-Tools | afoe |  |
+| ⬜ | `TGT-6` Stack and data sizes from `ports/*/commands.json` into the q9makefiles, then remove the manifests | afoe |  |
+| ⬜ | `TGT-7` Q9-OS: the ESP32, RV64 and x86 image builds take the commands from the qmake output of Q9-Tools instead of compiling them | afoe, Boisy |  |
+| ⬜ | `TGT-8` Port scripts: one naming scheme for the tool variables (today `Q9X_CC`, `Q9R_CC`, `Q9E_CC`, `Q9A_…`), one place for the DriveWire server (ARM64 and RV64 look in different directories), RV64 accepts the Homebrew name `riscv64-elf-gcc` | afoe |  |
+| ⬜ | `TGT-9` Workstation setup: Espressif toolchain, Espressif QEMU (`-M esp32`; Homebrew QEMU has none), `esptool`, `riscv64-elf-gcc`, DriveWire server; checked by `q9doctor.sh`, installed by `q9setup.sh` | afoe |  |
+| ⬜ | `TGT-10` RV32 kernel port: 32-bit kernel family (`kernel_common` like x86 and ESP32), CPU adapter after the RV64 port, QEMU `virt` (`qemu-system-riscv32`) | afoe |  |
+| ⬜ | `TGT-11` Q9-Tools for RV32 with GCC and with QCC (`AGV`/`AQV`) as a cross-check of the QCC RV32 back end | afoe |  |
+
 ## Object inspection and libraries (all architectures)
 
 | ✓ | Task | Who | PR |
