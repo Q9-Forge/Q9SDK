@@ -11,9 +11,9 @@
 | ✅ | QCC: signed/unsigned `char` and `short` in the IR, all backends (bug 15; ARM64 bug 36) | afoe | Q9-QCC #67 |
 | ✅ | QCC: `float` as a real 4-byte type (arithmetic stays `double`) | afoe | Q9-QCC #67 |
 | ✅ | Coding-rules cleanup and ARM64 test fixtures | afoe | Q9-OS #76, Q9-Tools #22 |
-| ✅ | Common kernel base (`kernel_common`, 13 components: base, endian, modcheck, string, arena, errno, module, initmod, moddir, ringbuf, date, bitmap, fmt) | afoe | Q9-OS branch `common-Kernel` (not merged) |
-| ✅ | Common kernel policy, trace, IRQ, lock & proc layer (`q9k_time`, `q9k_sched`, `q9k_event`, `q9k_sig`, `q9k_sema`, `q9k_alarm`, `q9k_trace`, `q9k_irqtab`, `q9k_lock`, `q9k_proc`), 120-config host tests & 3-CPU regression | afoe | Q9-OS branch `common-Kernel` (not merged) |
-| ✅ | Kernel architecture docs v0.2 (`kernel_architecture.md` / `_de.md`, 3-CPU state & ABI boundaries) | afoe | Q9-OS branch `common-Kernel` (not merged) |
+| ✅ | Common kernel base (`kernel_common`, 13 components: base, endian, modcheck, string, arena, errno, module, initmod, moddir, ringbuf, date, bitmap, fmt) | afoe | Q9-OS tag `archive/common-Kernel-2026-12-07` (superseded by Q9-OS #86) |
+| ✅ | Common kernel policy, trace, IRQ, lock & proc layer (`q9k_time`, `q9k_sched`, `q9k_event`, `q9k_sig`, `q9k_sema`, `q9k_alarm`, `q9k_trace`, `q9k_irqtab`, `q9k_lock`, `q9k_proc`), 120-config host tests & 3-CPU regression | afoe | Q9-OS tag `archive/common-Kernel-2026-12-07` (superseded by Q9-OS #86) |
+| ✅ | Kernel architecture docs v0.2 (`kernel_architecture.md` / `_de.md`, 3-CPU state & ABI boundaries) | afoe | Q9-OS tag `archive/common-Kernel-2026-12-07` (superseded by Q9-OS #86) |
 | ⏸ | Network: RPC client (phase E, deferred) |  |  |
 | ✅ | Start and function test of all tools as a script in the repository | afoe | Q9-Tools #27 |
 | ✅ | SDK onboarding & setup scripts (`q9doctor.sh`, `q9setup.sh` for all 16 host DEVTOOLS & pure x86 image, `QUICKSTART` EN/DE) | afoe | Q9SDK #52, #54 |
@@ -126,7 +126,9 @@ Q9-Flux every emulator.
 
 | ✓ | Task | Who | PR |
 |:-:|---|---|---|
-| ⬜ | `REPO-1` Q9-OS: bring `common-Kernel` (30 own commits) and `main` (55 commits since, including the unified kernel sources of #86) together; `main` stays the main line | afoe, Boisy |  |
+| ✅ | `REPO-1` Q9-OS: one common kernel. Decided: Boisy's common kernel of #86 on `main` (with ESP32 and RV64). The branch `common-Kernel` was checked against `main`: its 30 commits rewire 68k, x86 and ARM64 onto shared helpers without new functions, its four fixes concern only its own new helpers, so nothing of it is missing on `main`; archived as a tag, branch removed | afoe | Q9-OS #86, tag `archive/common-Kernel-2026-12-07` |
+| ⬜ | `REPO-4` Host tests for the shared kernel of `main` (`kernel_common` has two tests); the test suite of the archived `common-Kernel` serves as a model | afoe |  |
+| ⬜ | `REPO-5` USB host: Boisy's branch `feature/usb-host` (experimental xHCI stack and SCF keyboard console, 2026-12-01) is not on `main` yet; decide with Boisy whether it comes as a PR | Boisy |  |
 | ⬜ | `REPO-2` All system commands in Q9-Tools with shared sources across the architectures: merge the shared ports (`ports/common`, `esp32`, `riscv64`, `x86`), then move the commands of Q9-OS `cmds/` that are ordinary commands | Boisy, afoe | Q9-Tools #32 (open) |
 | ⬜ | `REPO-3` Emulator code into Q9-Flux: inventory first (Q9-OS has QEMU/Musashi start scripts and emulator tests, e.g. `kernel/kernel_x86/run_qemu_*.sh`, `ioman/tests/q9ioman_68k_emutest.*`, `tools/image/x86/run_x86_qemu.sh`), then move what belongs to the emulators | afoe |  |
 
