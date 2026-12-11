@@ -128,7 +128,8 @@ Q9-Flux every emulator.
 |:-:|---|---|---|
 | ✅ | `REPO-1` Q9-OS: one common kernel. Decided: Boisy's common kernel of #86 on `main` (with ESP32 and RV64). The branch `common-Kernel` was checked against `main`: its 30 commits rewire 68k, x86 and ARM64 onto shared helpers without new functions, its four fixes concern only its own new helpers, so nothing of it is missing on `main`; archived as a tag, branch removed | afoe | Q9-OS #86, tag `archive/common-Kernel-2026-12-07` |
 | ⬜ | `REPO-4` Host tests for the shared kernel of `main` (`kernel_common` has two tests); the test suite of the archived `common-Kernel` serves as a model | afoe |  |
-| ⬜ | `REPO-5` USB host: Boisy's branch `feature/usb-host` (experimental xHCI stack and SCF keyboard console, 2026-12-01) is not on `main` yet; decide with Boisy whether it comes as a PR | Boisy |  |
+| ✅ | `REPO-5` USB host: Boisy's branch `feature/usb-host` checked. Its xHCI stack, bus core and HID keyboard are on `main` since #75 (Pi 400 driver `usbhost`); its missing host tests are taken over. Its QEMU USB console uses the old driver model and is not taken over | afoe | Q9-OS #75, #87 |
+| ⬜ | `REPO-6` QEMU `virt` USB keyboard as a driver in the current model (descriptor bindings, driver instances, like `usbhost` on the Pi 400), so that USB input can be tested without hardware | Boisy, afoe |  |
 | ⬜ | `REPO-2` All system commands in Q9-Tools with shared sources across the architectures: merge the shared ports (`ports/common`, `esp32`, `riscv64`, `x86`), then move the commands of Q9-OS `cmds/` that are ordinary commands | Boisy, afoe | Q9-Tools #32 (open) |
 | ⬜ | `REPO-3` Emulator code into Q9-Flux: inventory first (Q9-OS has QEMU/Musashi start scripts and emulator tests, e.g. `kernel/kernel_x86/run_qemu_*.sh`, `ioman/tests/q9ioman_68k_emutest.*`, `tools/image/x86/run_x86_qemu.sh`), then move what belongs to the emulators | afoe |  |
 
