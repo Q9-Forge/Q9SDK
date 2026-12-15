@@ -14,3 +14,7 @@
 	path = SRC/Q9-Flux
 	url = ../Q9-Flux.git
 	branch = main
+[submodule "SRC/Q9-Games"]
+	path = SRC/Q9-Games
+	url = ../Q9-Games.git
+	branch = main
