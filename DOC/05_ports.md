@@ -14,7 +14,8 @@ Status: draft for review; no port directory is built yet.
 
 An emulator that models a real machine runs that machine's port (Q9-Flux runs
 `CB030`). Only a machine that exists solely as an emulator model (QEMU `virt`)
-gets an *emulator port* of its own.
+gets an *emulator port* of its own. Emulator ports are called `VIRT`, the name
+the machine has in QEMU and Q9-Flux.
 
 ## Tree
 
@@ -120,7 +121,6 @@ Output: $(Q9_DIST)/ARM64/PI400/
 
 ## Open
 
-- Name of the emulator ports (`VIRT`).
 - `ESP32` becomes `XTENSA` in `qmake.conf` (letter `E` stays): separate change.
 - Publishing the ZIP files: release assets or a repository.
 - First steps: port `PI400` with `boot` and `min`, then `DEV`, `SDK`, the other

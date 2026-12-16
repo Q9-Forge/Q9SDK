@@ -26,7 +26,8 @@ P4) dagegen einen RISC-V-Kern und gehören zu `RV32`.
 Ein **Emulator**, der einen echten Rechner nachbildet, benutzt dessen Port:
 Q9-Flux startet den Port `CB030`. Einen eigenen **Emulator-Port** bekommt nur
 ein Rechner, den es allein als Emulatormodell gibt, etwa die Maschine `virt`
-von QEMU. Ein Port, der eigens auf einen Emulator zugeschnitten ist, bleibt
+von QEMU. Emulator-Ports heißen `VIRT`, so wie die Maschine in QEMU und
+Q9-Flux heißt; unter diesem Namen findet man sie dort in der Doku. Ein Port, der eigens auf einen Emulator zugeschnitten ist, bleibt
 möglich; im Normalfall wird aber ein echter Port benutzt.
 
 ## 5.2 Der Baum
@@ -176,7 +177,6 @@ Prozessortyp von `RV64/VIRT` ist der Befehlssatz, für den übersetzt wird.
 
 ## 5.9 Offen
 
-- Ein besserer Name für die Emulator-Ports (`VIRT`).
 - Umbenennung `ESP32` → `XTENSA` in `qmake.conf` (der Buchstabe `E` bleibt);
   eigene Änderung im SDK und in der Vorlage in Q9-QCC.
 - Auslieferung der ZIP-Dateien: als Release-Dateien oder als Repo.
