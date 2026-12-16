@@ -36,7 +36,9 @@ Q9-Boot uses the same HAL to load the kernel and run its own console.
 ## Device classes
 
 Every class is optional except `console` 0, which always exists so that output
-can always be seen.
+can always be seen. **Each class can hold several devices**, numbered from 0
+(two serial ports are `console` 0 and 1), each with its own table entry, state
+and descriptor.
 
 | No. | Class | Devices | Q9-OS driver |
 |---|---|---|---|
@@ -49,7 +51,7 @@ can always be seen.
 | 7 | `sound` | sound output (PCM buffers), synthesisers, MIDI | `q9snd` |
 | 8 | `input` | keyboard, mouse, gamepad as events | `q9inp` |
 | 9 | `video` | graphics: mode, framebuffer, palette, refresh | `q9vid`, WinMan |
-| 10 | `system` | reboot, power off, watchdog, LEDs, temperature, CPU and memory info | kernel |
+| 10 | `system` | boot Q9, reboot, power off, watchdog, LEDs, temperature, CPU and memory info | kernel |
 
 Optional also means a class need not be built at once. USB is no class but the
 transport behind `input`, `block` or `net`. The framebuffer console stays
@@ -74,6 +76,17 @@ transport behind `input`, `block` or `net`. The framebuffer console stays
 - **Placement:** on boards with slow ROM Q9-Boot copies the block to RAM.
 - **Costs** of the firmware way: one extra call per access, no DMA or queues in the
   first version, firmware and system must match, a HAL fault hits the whole system.
+
+## Booting Q9
+
+Q9-Boot sets up CPU, memory and vectors, opens `console` 0 and builds the HAL table;
+it then tries the boot sources in the order kept in `nvram`: ROM/flash, block device
+(file `q9boot`), file device (DHF, DriveWire), network (TFTP, later), console
+(serial download). It loads the boot stream `q9boot` (kernel and system modules),
+checks the module headers and jumps to the kernel with the boot information
+(memory list, HAL table base, boot device, options; fixed layout with offsets).
+If no source works, Q9-Boot stays on `console` 0 with its command line. Through
+`system` the running system can reboot, power off or choose the next boot source.
 
 ## Drivers and descriptors
 

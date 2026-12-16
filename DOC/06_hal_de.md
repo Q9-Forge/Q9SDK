@@ -62,6 +62,12 @@ Q9-Boot kennt zehn Klassen. **Jede Klasse ist optional, außer `console` 0:**
 Die erste Konsole gibt es immer, damit Ausgaben von Q9-Boot und System stets
 zu sehen sind.
 
+**In jeder Klasse sind mehrere Geräte möglich**, nummeriert ab 0: zwei
+serielle Schnittstellen sind `console` 0 und 1, CompactFlash und SD-Karte
+`block` 0 und 1, DHF und DriveWire `file` 0 und 1. Jedes Gerät hat seinen
+eigenen Eintrag in der Tabelle, seinen eigenen Zustand und in Q9-OS seinen
+eigenen Deskriptor; die Anzahl begrenzt nur die Tabelle.
+
 | Nr. | Klasse | Geräte | Q9-OS-Seite |
 |---|---|---|---|
 | 1 | `console` | serielle Schnittstelle oder Konsole auf dem Framebuffer | SCF-Treiber `q9con` |
@@ -73,7 +79,7 @@ zu sehen sind.
 | 7 | `sound` | Tonausgabe (PCM-Puffer), Klangerzeuger und MIDI | Ton-Treiber `q9snd` |
 | 8 | `input` | Tastatur, Maus, Gamepad, als Ereignisse | Eingabe-Treiber `q9inp` |
 | 9 | `video` | Grafik: Modus, Framebuffer, Palette, Bereich auffrischen | Bildschirm-Treiber `q9vid`, WinMan |
-| 10 | `system` | Neustart, Ausschalten, Watchdog, LEDs, Temperatur, CPU- und Speicherangaben | Teil des Kernels |
+| 10 | `system` | Q9 booten (6.5.7), Neustart, Ausschalten, Watchdog, LEDs, Temperatur, CPU- und Speicherangaben | Teil des Kernels |
 
 Optional heißt auch: Eine Klasse muss nicht gleich gebaut werden. Ein Port
 liefert nur, was sein Board hat und was schon umgesetzt ist.
@@ -196,6 +202,37 @@ die die Regeln oben klein halten:
 | Firmware und System müssen zusammenpassen | Version in der Tabelle, Prüfung beim Start; die Distribution liefert beides aus einem Stand |
 | Ein Fehler in der HAL trifft das ganze System | HAL klein halten, je Backend Host-Tests wie heute in Q9-Boot |
 
+### 6.5.7 Q9 booten
+
+Q9-Boot startet das System über dieselben Geräte, die es später an Q9-OS
+übergibt. Der Ablauf:
+
+1. **Startcode:** Prozessor, Speicher und Vektoren einrichten, `console` 0
+   öffnen, die HAL-Tabelle anlegen (bei langsamem ROM als Kopie im RAM).
+2. **Bootquelle wählen:** Die Reihenfolge steht in `nvram` (Voreinstellung je
+   Port, im Setup änderbar). Mögliche Quellen:
+
+   | Quelle | Klasse | Was gelesen wird |
+   |---|---|---|
+   | ROM/Flash | `system` | Boot-Strom `q9boot` im ROM-Bereich |
+   | Blockgerät | `block` n | Datei `q9boot` im Wurzelverzeichnis (RBF, FAT) |
+   | Dateigerät | `file` n | Datei `q9boot` über DHF oder DriveWire |
+   | Netzwerk | `net` n | `q9boot` per TFTP (später) |
+   | Konsole | `console` n | `q9boot` über die serielle Schnittstelle (Notfall) |
+
+3. **Laden:** den Boot-Strom `q9boot` (Kernel und Systemmodule) ins RAM lesen
+   und die Modulköpfe prüfen; der Kernel prüft die Module danach selbst.
+4. **Übergabe:** Sprung in den Kernel mit den **Boot-Informationen**: Kennung,
+   Version, Speicherliste, Basisadresse der HAL-Tabelle, Bootgerät (Klasse und
+   Nummer), Optionen aus `nvram`. Auch sie haben einen festen Aufbau mit
+   Abständen, wie die Tabelle.
+5. **Fehlschlag:** Gelingt keine Quelle, bleibt Q9-Boot auf `console` 0 mit
+   seiner Kommandozeile (Quelle wählen, Setup, Speichertest).
+
+Über `system` kann auch das laufende System Q9-Boot erreichen: `setstat` mit
+den Codes für Neustart, Ausschalten oder „beim nächsten Start von Quelle X
+booten“.
+
 ## 6.6 Universelle Treiber und Deskriptoren in Q9-OS
 
 **Zu jeder Klasse gibt es in Q9-OS einen Treiber, und zu jedem Gerät der
@@ -284,8 +321,8 @@ Schicht MIN enthält die universellen Treiber.
    Fähigkeiten.
 3. Wie die Deskriptoren entstehen: vom BSP beim Bau aus `PORT_HAL` erzeugt
    oder vom Kernel beim Start aus der Tabelle.
-4. Wo die Basisadresse übergeben wird (Boot-Informationen, festes Register
-   beim Sprung in den Kernel).
+4. Feldgenauer Aufbau der Boot-Informationen (6.5.7) und wie ihre Adresse an
+   den Kernel geht (festes Register beim Sprung in den Kernel).
 5. Erster Prüfstein: eine `virt`-Maschine mit Q9-Boot, HAL-Backends für
    `console`, `block` und `clock` sowie `q9con`/`q9blk`; danach CB030 mit
    Backends für DUART und CompactFlash.
