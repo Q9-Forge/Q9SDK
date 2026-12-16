@@ -19,5 +19,6 @@ qmake start                # start it on this terminal
 
 Build tools: `riscv64-elf-gcc` and binutils (Homebrew), `ld.lld`; the build adds
 the freestanding headers of Q9-Tools as a copy behind every include directory.
-`Q9_DRIVEWIRE` points `run.sh` to a DriveWire checkout while there is no add-on
-package yet.
+The DriveWire server comes from the add-on package `drivewire`
+(`qmake drivewire` and `qmake install` in `$Q9SDK/DEVTOOLS`); `Q9_DRIVEWIRE`
+points `run.sh` to a DriveWire checkout with a release build instead.

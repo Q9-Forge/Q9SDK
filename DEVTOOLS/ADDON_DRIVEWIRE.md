@@ -1,0 +1,36 @@
+# Add-on package drivewire
+
+German version: [ADDON_DRIVEWIRE_de.md](ADDON_DRIVEWIRE_de.md)
+
+The DriveWire server of Boisy Pitre ([DrPitre/DriveWire](https://github.com/DrPitre/DriveWire),
+the Swift host), for one development system (host). Ports without a Q9 device model for
+`/dd` (e.g. `RV64/VIRT`) reach the host folder through its RFM (remote file manager).
+
+| File | Purpose |
+|---|---|
+| `drivewire-server` | DriveWire server; `run.sh` starts it with `--tcp-port` and `--rfm-root` |
+| `REQUIRES.txt` | Homebrew packages the program needs (none so far) |
+| `BUILD.txt`, `SHA256SUMS` | version, sources, checksums |
+
+## Install
+
+Either unpack the ZIP file into the folder `EMU` of a distribution, or install it for the
+whole SDK with `qmake install` in `$Q9SDK/DEVTOOLS` (copies the program to
+`$Q9SDK/DEVTOOLS/<host>/BIN`). The start scripts `run.sh` of the distributions look in both
+places.
+
+## Build
+
+`qmake drivewire` in `$Q9SDK/DEVTOOLS`:
+
+1. clones DriveWire into `Q9-Dist/.work/src/DriveWire` if it is missing (a clone of its own,
+   no working copy of yours is touched) and checks out `origin/main`;
+2. builds the server with `swift build -c release --product drivewire-server`;
+3. checks that the server knows `--rfm-root`;
+4. puts the package together in `Q9-Dist/ADDONS/drivewire-<host>` and writes the ZIP file
+   `q9-drivewire-<host>-<version>.zip`.
+
+`-DDRIVEWIRE=/path/to/DriveWire -DDRIVEWIRE_REF=none` builds another checkout as it is;
+`-DDRIVEWIRE_REF=<commit>` pins a version.
+
+DriveWire has no licence file yet; until there is one, the package is for our own use.

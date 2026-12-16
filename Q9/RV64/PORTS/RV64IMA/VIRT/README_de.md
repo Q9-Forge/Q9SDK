@@ -46,5 +46,6 @@ Ordner der Distribution. Es legt einen vorübergehenden RFM-Ordner an, dessen
 `DD` auf `/dd` verweist, startet den DriveWire-Server darauf und danach QEMU.
 `qemu-system-riscv64` und `drivewire-server` sucht es in `EMU/`, in
 `$Q9SDK/DEVTOOLS/<host>/BIN` und im `PATH`, den Server zusätzlich in
-`$Q9_DRIVEWIRE` (Arbeitskopie von DriveWire), solange es das Zusatzpaket noch
-nicht gibt.
+`$Q9_DRIVEWIRE` (Arbeitskopie von DriveWire mit Release-Build). Der Server
+kommt aus dem Zusatzpaket `drivewire` (`qmake drivewire` und `qmake install`
+in `$Q9SDK/DEVTOOLS`).
