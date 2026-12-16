@@ -1,0 +1,98 @@
+#-------------------------------------------------------------------------------------------------
+# File:        q9makefile
+#
+# Description: BSP of the emulator port ARM64 VIRT (QEMU machine virt, Cortex-A72). Describes the
+#              machine and builds its distribution into $(Q9_DIST)/ARM64/VIRT from the sources in
+#              Q9-OS and Q9-Tools. /dd is a host directory (Q9 device q9-dhf), so the port needs
+#              the QEMU of the add-on package flux. Holds no source code (DOC/05_ports.md). Run
+#              qmake without a target for the list of targets.
+# Owner:       afoe / cla
+# Version:     0.1
+#
+# Edition History:
+#   #  Date        Comments                                                         By
+#   -- ----------  ---------------------------------------------------------------  ---
+#   1  2026-12-16  First BSP: boot, min, dist, zip                                  cla
+#-------------------------------------------------------------------------------------------------
+
+[global]
+# Description of the machine
+PORT_ARCH = ARM64
+PORT_CPU = CORTEX-A72
+PORT_NAME = VIRT
+PORT_KIND = emulator
+PORT_BOOT = QEMU loads q9boot.elf (loader, kernel and system modules) with -kernel
+PORT_CONSOLE = serial console of the emulator (PL011)
+PORT_DRIVE = /dd (host directory through the Q9 device q9-dhf, second name /h1); /h0 DriveWire drive with --drivewire
+PORT_MODULES = Q9-OS kernel/ports/arm64 (Q9A_DHF=1, Q9A_MMU=identity), descriptors driver/remote/dhf/desc/dd.json, h1.json, driver/remote/dwio/desc/h0.json
+PORT_OPTIONS = launcher options --memory SIZE, --readonly, --drivewire PORT
+PORT_EMULATOR = flux-q9-arm64 (qemu-system-aarch64 with q9-dhf)
+PORT_EMULATOR_ARGS = -machine virt,gic-version=2 -cpu cortex-a72 -m 128M -kernel q9boot.elf -device q9-dhf,root=<dd>
+PORT_ADDONS = flux
+PORT_REQUIRES = none
+
+# Sources and output; each can be overridden from the environment or with -D
+Q9_OS = $(Q9SDK)/SRC/Q9-OS
+Q9_TOOLS = $(Q9SDK)/SRC/Q9-Tools
+Q9_DIST = $(Q9SDK)/../Q9-Dist
+VERSION = dev
+
+WORK = $(Q9_DIST)/.work/ARM64/VIRT
+OUT = $(Q9_DIST)/ARM64/VIRT
+ZIP = $(Q9_DIST)/ZIP/q9-arm64-virt-min-$(VERSION).zip
+
+help:
+	echo "Port $(PORT_ARCH)/$(PORT_CPU)/$(PORT_NAME) ($(PORT_KIND), add-on $(PORT_ADDONS))"
+	echo "  qmake boot     boot file q9boot.elf"
+	echo "  qmake min      MIN layer: /dd with init.mod, CMDS, SCRIPTS"
+	echo "  qmake dist     distribution: boot + MIN + RUN/run.sh + README, INSTALL, SHA256SUMS, BUILD.txt"
+	echo "  qmake zip      q9-arm64-virt-min-$(VERSION).zip (/dd root with q9boot.elf and run.sh)"
+	echo "  qmake all      dist + zip"
+	echo "  qmake clean"
+	echo "Start:   $(OUT)/RUN/run.sh [--memory 512M] [--readonly]"
+	echo "Sources: $(Q9_OS), $(Q9_TOOLS)"
+	echo "Output:  $(OUT)"
+
+all: zip
+
+boot:
+	rm -rf "$(WORK)" "$(OUT)/BOOT"
+	mkdir -p "$(WORK)" "$(OUT)/BOOT"
+	sh -c 'cd "$(Q9_OS)" && env Q9A_MMU=identity Q9A_DHF=1 Q9A_DD_CONFIG=driver/remote/dhf/desc/dd.json Q9A_EXTRA_DEVICES=driver/remote/dhf/desc/h1.json:driver/remote/dwio/desc/h0.json Q9_TOOLS_ROOT="$(Q9_TOOLS)" sh kernel/ports/arm64/build.sh "$(WORK)"'
+	cp "$(WORK)/q9boot.elf" "$(OUT)/BOOT/"
+
+min: boot
+	rm -rf "$(OUT)/MEDIA/MIN"
+	mkdir -p "$(OUT)/MEDIA"
+	cp -R "$(WORK)/rootfs/DD" "$(OUT)/MEDIA/MIN"
+	rm -f "$(OUT)/MEDIA/MIN/q9boot"
+	sh -c 'cd "$(OUT)/BOOT" && for f in *; do if [ -e "$(OUT)/MEDIA/MIN/$f" ]; then echo "BOOT and MIN both hold $f" >&2; exit 1; fi; done'
+
+dist: min
+	rm -rf "$(OUT)/RUN"
+	mkdir -p "$(OUT)/RUN"
+	cp RUN/run.sh "$(OUT)/RUN/"
+	chmod +x "$(OUT)/RUN/run.sh"
+	cp DOC/README.md DOC/README_de.md DOC/INSTALL.md DOC/INSTALL_de.md "$(OUT)/"
+	sh -c 'cd "$(OUT)/BOOT" && find . -type f | LC_ALL=C sort | xargs shasum -a 256' > "$(OUT)/SHA256SUMS"
+	sh -c 'cd "$(OUT)/RUN" && find . -type f | LC_ALL=C sort | xargs shasum -a 256' >> "$(OUT)/SHA256SUMS"
+	sh -c 'cd "$(OUT)/MEDIA/MIN" && find . -type f | LC_ALL=C sort | xargs shasum -a 256' >> "$(OUT)/SHA256SUMS"
+	echo "port      $(PORT_ARCH)/$(PORT_CPU)/$(PORT_NAME)" > "$(OUT)/BUILD.txt"
+	echo "version   $(VERSION)" >> "$(OUT)/BUILD.txt"
+	date -u "+date      %Y-%m-%d %H:%M:%S UTC" >> "$(OUT)/BUILD.txt"
+	echo "Q9-OS     `git -C "$(Q9_OS)" describe --always --dirty`" >> "$(OUT)/BUILD.txt"
+	echo "Q9-Tools  `git -C "$(Q9_TOOLS)" describe --always --dirty`" >> "$(OUT)/BUILD.txt"
+	echo "Q9SDK     `git describe --always --dirty`" >> "$(OUT)/BUILD.txt"
+
+zip: dist
+	mkdir -p "$(Q9_DIST)/ZIP"
+	rm -f "$(ZIP)"
+	sh -c 'cd "$(OUT)/BOOT" && zip -qrX "$(ZIP)" .'
+	sh -c 'cd "$(OUT)/RUN" && zip -qrX "$(ZIP)" .'
+	sh -c 'cd "$(OUT)/MEDIA/MIN" && zip -qrX "$(ZIP)" .'
+	sh -c 'cd "$(OUT)" && zip -qX "$(ZIP)" README.md README_de.md INSTALL.md INSTALL_de.md SHA256SUMS BUILD.txt'
+	echo "Built $(ZIP)"
+
+clean:
+	rm -rf "$(WORK)" "$(OUT)"
+	rm -f "$(ZIP)"
