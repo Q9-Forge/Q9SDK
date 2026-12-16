@@ -2,7 +2,18 @@
 
 English version: [06_hal.md](06_hal.md)
 
-**Stand: Konzept zur Abstimmung; noch nichts davon ist gebaut.**
+**Stand: Konzept, am 16.12.2026 in diesen Punkten abgestimmt; noch nichts
+davon ist gebaut.**
+
+| abgestimmt | offen (6.10) |
+|---|---|
+| HAL in der Firmware (Q9-Boot) | virtio, Q9-VDEV oder gemischt |
+| zehn Geräteklassen, alle optional außer `console` 0, mehrere Geräte je Klasse | Statuscodes je Klasse, Bits der Fähigkeiten |
+| fünf Funktionen je Gerät: `info`, `read`, `write`, `getstat`, `setstat` | wer die Deskriptoren erzeugt (BSP oder Kernel) |
+| feste QBOOT-Tabelle mit Abständen zur Basisadresse | feldgenauer Aufbau der Boot-Informationen |
+| Bootablauf von Q9-Boot | |
+| Übergabe der Basisadresse in zwei Registern, im Kernel als globale Variable | |
+| je Klasse ein Q9-Treiber, je Gerät ein Deskriptor | |
 
 Dieses Kapitel beschreibt, wie Q9 seine Hardware ansprechen soll, damit ein
 neuer Rechner möglichst wenig neuen Code braucht: Q9 kennt eine feste Reihe von

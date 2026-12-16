@@ -2,7 +2,12 @@
 
 German version (detailed): [06_hal_de.md](06_hal_de.md)
 
-Status: concept for review; nothing of it is built yet.
+Status: concept, agreed on 2026-12-16 in these points: HAL in the firmware; ten
+classes, all optional except `console` 0, several devices per class; five functions
+per device; fixed table with offsets; boot flow; base address handed over in two
+registers and kept in a kernel global; a driver per class, a descriptor per device.
+Open: virtio or Q9-VDEV, status codes, who makes the descriptors, boot information
+layout. Nothing of it is built yet.
 
 ## Goal
 
