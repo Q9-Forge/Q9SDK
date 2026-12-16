@@ -46,6 +46,15 @@ can always be seen.
 | 4 | `clock` | real-time clock and timer | kernel |
 | 5 | `nvram` | non-volatile settings | `q9nv` |
 | 6 | `net` | Ethernet, WLAN | `q9net` |
+| 7 | `sound` | sound output (PCM buffers), synthesisers, MIDI | `q9snd` |
+| 8 | `input` | keyboard, mouse, gamepad as events | `q9inp` |
+| 9 | `video` | graphics: mode, framebuffer, palette, refresh | `q9vid`, WinMan |
+| 10 | `system` | reboot, power off, watchdog, LEDs, temperature, CPU and memory info | kernel |
+
+Optional also means a class need not be built at once. USB is no class but the
+transport behind `input`, `block` or `net`. The framebuffer console stays
+`console` and uses `video` and `input` inside. Later: `bus` (GPIO, I²C, SPI),
+`random`.
 
 ## Call interface
 

@@ -58,7 +58,7 @@ und seine Konsole zu betreiben; der Code ist also einmal vorhanden.
 
 ## 6.4 Geräteklassen
 
-Q9-Boot kennt sechs Klassen. **Jede Klasse ist optional, außer `console` 0:**
+Q9-Boot kennt zehn Klassen. **Jede Klasse ist optional, außer `console` 0:**
 Die erste Konsole gibt es immer, damit Ausgaben von Q9-Boot und System stets
 zu sehen sind.
 
@@ -70,10 +70,21 @@ zu sehen sind.
 | 4 | `clock` | Echtzeituhr und Timer | Uhr und Takt des Kernels |
 | 5 | `nvram` | nichtflüchtige Einstellungen (I²C-EEPROM, Bereich im Flash) | `q9nv`, Setup von Q9-Boot |
 | 6 | `net` | Netzwerk: Ethernet, WLAN | Netz-Treiber `q9net` |
+| 7 | `sound` | Tonausgabe (PCM-Puffer), Klangerzeuger und MIDI | Ton-Treiber `q9snd` |
+| 8 | `input` | Tastatur, Maus, Gamepad, als Ereignisse | Eingabe-Treiber `q9inp` |
+| 9 | `video` | Grafik: Modus, Framebuffer, Palette, Bereich auffrischen | Bildschirm-Treiber `q9vid`, WinMan |
+| 10 | `system` | Neustart, Ausschalten, Watchdog, LEDs, Temperatur, CPU- und Speicherangaben | Teil des Kernels |
 
-Bildschirm, Eingabe und Ton sind vorerst keine eigenen Klassen: Der
-Framebuffer erscheint als Konsole; Grafik und Ton bleiben eigene Q9-Treiber,
-bis wir sie in die HAL aufnehmen.
+Optional heißt auch: Eine Klasse muss nicht gleich gebaut werden. Ein Port
+liefert nur, was sein Board hat und was schon umgesetzt ist.
+
+Abgrenzung: **USB** ist keine eigene Klasse, sondern der Transportweg hinter
+`input`, `block` oder `net`; die HAL versteckt ihn. Die **Konsole auf dem
+Framebuffer** bleibt `console` und nutzt intern `video` und `input`, damit
+Q9-Boot auch ohne serielle Schnittstelle bedienbar ist (Pi 400, PC).
+
+Später denkbar: `bus` (GPIO, I²C, SPI für eigene Hardware und Sensoren) und
+`random` (Zufallszahlen aus der Hardware).
 
 ## 6.5 Die HAL-Aufrufschnittstelle
 
@@ -84,8 +95,8 @@ bis wir sie in die HAL aufnehmen.
 | Funktion | Aufgabe |
 |---|---|
 | `info` | Angaben zum Gerät lesen: Klasse, Name, Fähigkeiten, Größen (Sektorgröße und -anzahl, MAC-Adresse …) |
-| `read` | Daten lesen: Zeichen (`console`), Sektoren (`block`), Dateidaten (`file`), Uhrzeit (`clock`), Einstellungen (`nvram`), Paket (`net`) |
-| `write` | Daten schreiben, entsprechend |
+| `read` | Daten lesen: Zeichen (`console`), Sektoren (`block`), Dateidaten (`file`), Uhrzeit (`clock`), Einstellungen (`nvram`), Paket (`net`), Ereignis (`input`), Temperatur (`system`) |
+| `write` | Daten schreiben, entsprechend; Tonpuffer (`sound`), Bildbereich (`video`) |
 | `getstat` | Zustand abfragen, nach Code: Zeichen da, Platz frei, Medium gewechselt, Interruptstatus … |
 | `setstat` | Zustand setzen, nach Code: Baudrate, Timer starten, Interrupt quittieren, Datei öffnen (`file`) … |
 
@@ -199,6 +210,10 @@ dass jemand einen Treiber schreibt:
 | `clock` | Teil des Kernels | – |
 | `nvram` | `q9nv` | `nv0` |
 | `net` | `q9net` | `eth0` |
+| `sound` | `q9snd` | `snd0` |
+| `input` | `q9inp` | `kbd0`, `mouse0` |
+| `video` | `q9vid` | `gfx0` |
+| `system` | Teil des Kernels | – |
 
 Ein Deskriptor nennt nur Klasse und Nummer, keine Adressen; die stehen in der
 Tabelle. Die heutigen Chip-Treiber (`sc68681`, `sc16550`, `qata` …) bleiben,
