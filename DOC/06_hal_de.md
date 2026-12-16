@@ -59,7 +59,7 @@ und seine Konsole zu betreiben; der Code ist also einmal vorhanden.
 ## 6.4 Geräteklassen
 
 Erste Fassung; jede Klasse hat wenige Funktionen, die für Booten und Betrieb
-reichen. Weitere Funktionen kommen über Versionen dazu (6.5.5).
+reichen. Weitere Funktionen kommen über Versionen dazu (6.5.3, Regel 5).
 
 | Klasse | Funktionen | Q9-OS-Seite | erste Backends |
 |---|---|---|---|
@@ -110,7 +110,7 @@ Weil die HAL im laufenden System aufgerufen wird, gelten feste Regeln:
    ruft im Interrupt `status`/`ack` des Geräts und weckt den wartenden Prozess.
 3. **Kein eigener Speicher.** Den Gerätezustand legt Q9-Boot an und übergibt
    ihn; die HAL hat keine globalen Variablen außer der Tabelle.
-4. **Eintrittsinvariant je Gerät.** Zwei Geräte dürfen gleichzeitig aufgerufen
+4. **Wiedereintrittsfähig je Gerät.** Zwei Geräte dürfen gleichzeitig aufgerufen
    werden, ein Gerät nur einmal zur Zeit (das sichert der Treiber).
 5. **Versioniert.** Neue Funktionen kommen hinten an die Tabelle; ein Treiber
    prüft die Version und lässt fehlende Funktionen weg.
