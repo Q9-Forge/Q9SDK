@@ -177,7 +177,7 @@ Output: $(Q9_DIST)/ARM64/PI400/
 | `ARM32` | `ARM1176JZF-S` | `PIZERO` | board | MIN | kernel port exists |
 | `RV64` | `RV64IMA` | `VIRT` | emulator | MIN | BSP, tested in QEMU |
 | `RV32` | ? | ? | board (e.g. ESP32-C6, board with 7" display) | MIN | planned |
-| `XTENSA` | `LX6` | `ESP32` | board (also Espressif QEMU) | MIN | image exists |
+| `XTENSA` | `LX6` | `ESP32` | board (also Espressif QEMU) | MIN | BSP, tested in QEMU |
 
 ## Open
 

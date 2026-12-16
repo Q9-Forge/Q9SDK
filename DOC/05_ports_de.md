@@ -267,7 +267,7 @@ heute erledigt das noch `q9setup.sh`.
 | `ARM32` | `ARM1176JZF-S` | `PIZERO` | Board | MIN | Kernel-Port vorhanden |
 | `RV64` | `RV64IMA` | `VIRT` | Emulator | MIN | BSP, in QEMU getestet |
 | `RV32` | ? | ? | Board (z. B. ESP32-C6, Board mit 7"-Display) | MIN | geplant |
-| `XTENSA` | `LX6` | `ESP32` | Board (auch QEMU) | MIN | Abbild vorhanden |
+| `XTENSA` | `LX6` | `ESP32` | Board (auch QEMU) | MIN | BSP, in QEMU getestet |
 
 Der Prozessortyp `386` des Ports `PC` ist die Mindestanforderung: Der
 x86-Kernel wird für den 80386 übersetzt und läuft damit auf jedem x86. Der
