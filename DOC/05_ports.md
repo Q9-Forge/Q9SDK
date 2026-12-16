@@ -139,8 +139,8 @@ that is `help`, which lists what can be built there.
 | Level | Makefile | Targets |
 |---|---|---|
 | Port (BSP) | `Q9/<ARCH>/PORTS/<CPU>/<PORT>/q9makefile` | `help` `boot` `min` `media` `dist` `zip` `all` `clean` |
-| Architecture | `Q9/<ARCH>/q9makefile` | `help` `ports` (all ports) `dev` `all` `clean` |
-| Target tree | `Q9/q9makefile` | `help` `all` `sdk` `release` |
+| Architecture | `Q9/<ARCH>/q9makefile`, `PORTS/`, `PORTS/<CPU>/` | `help` (lists the ports below), `dev`; any port target runs in every port below |
+| Target tree | `Q9/q9makefile` | `help` (lists all ports), `sdk`, `release`; any port target runs in every port |
 | Development systems | `DEVTOOLS/q9makefile` | `help`, one target per system folder, add-on packages (`flux`, `drivewire`) |
 
 Example:

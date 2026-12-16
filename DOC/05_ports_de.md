@@ -218,12 +218,14 @@ Stelle bauen kann, so dass man sich auf jeder Ebene schnell zurechtfindet.
 | Ebene | Makefile | Ziele |
 |---|---|---|
 | Port (BSP) | `Q9/<ARCH>/PORTS/<CPU>/<PORT>/q9makefile` | `help` `boot` `min` `media` `dist` `zip` `all` `clean` |
-| Architektur | `Q9/<ARCH>/q9makefile` | `help` `ports` (alle Ports der Architektur) `dev` `all` `clean` |
-| Zielbaum | `Q9/q9makefile` | `help` `all` `sdk` `release` |
+| Architektur | `Q9/<ARCH>/q9makefile`, `PORTS/`, `PORTS/<CPU>/` | `help` (zeigt die Ports darunter), `dev`; jedes Ziel der Ports läuft in allen Ports darunter |
+| Zielbaum | `Q9/q9makefile` | `help` (zeigt alle Ports), `sdk`, `release`; jedes Ziel der Ports läuft in allen Ports |
 | Entwicklungssysteme | `DEVTOOLS/q9makefile` | `help`, je Systemordner ein Ziel, Zusatzpakete (`flux`, `drivewire`) |
 
 Die oberen Ebenen rufen die unteren über `SUBDIRS` auf und bauen nichts
-selbst. Die Makefiles der BSP rufen die vorhandenen Bauwerkzeuge auf
+selbst. qmake reicht ein Ziel und `-D`-Werte an alle Ebenen darunter weiter;
+Ebenen ohne dieses Ziel werden durchlaufen. Ein Ordner in `SUBDIRS`, den es
+nicht gibt, bricht den Lauf ab. Die Makefiles der BSP rufen die vorhandenen Bauwerkzeuge auf
 (`SRC/Q9-OS/tools/image/…`, `q9tree.py`) und schreiben sie nicht neu.
 
 Beispiel im Port `PI400`:
