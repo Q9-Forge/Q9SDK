@@ -170,12 +170,12 @@ Output: $(Q9_DIST)/ARM64/PI400/
 | `68K` | `68030` | `CB030` | board (also Q9-Flux) | MIN, DEV | image exists |
 | `68K` | ? | `ATARI` | board | MIN, DEV | planned, model open |
 | `68K` | `68030` | `MVME147` | board | MIN, DEV | planned |
-| `X86` | `386` | `PC` | board (legacy BIOS PC, also QEMU `pc`) | MIN | image exists |
+| `X86` | `386` | `PC` | board (legacy BIOS PC, also QEMU `pc`) | MIN | BSP, tested in QEMU |
 | `X86` | `N100` | `RJ44` | board (UEFI mini PC, serial console) | MIN | planned |
-| `ARM64` | `CORTEX-A72` | `PI400` | board | MIN, DEV | image exists |
-| `ARM64` | `CORTEX-A72` | `VIRT` | emulator | MIN, DEV | image exists |
+| `ARM64` | `CORTEX-A72` | `PI400` | board | MIN, DEV | BSP (not tested on hardware) |
+| `ARM64` | `CORTEX-A72` | `VIRT` | emulator | MIN, DEV | BSP, tested in QEMU |
 | `ARM32` | `ARM1176JZF-S` | `PIZERO` | board | MIN | kernel port exists |
-| `RV64` | `RV64IMA` | `VIRT` | emulator | MIN | image exists |
+| `RV64` | `RV64IMA` | `VIRT` | emulator | MIN | BSP, tested in QEMU |
 | `RV32` | ? | ? | board (e.g. ESP32-C6, board with 7" display) | MIN | planned |
 | `XTENSA` | `LX6` | `ESP32` | board (also Espressif QEMU) | MIN | image exists |
 

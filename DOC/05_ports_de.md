@@ -260,12 +260,12 @@ heute erledigt das noch `q9setup.sh`.
 | `68K` | `68030` | `CB030` | Board (auch Q9-Flux) | MIN, DEV | Abbild vorhanden |
 | `68K` | ? | `ATARI` | Board | MIN, DEV | geplant, Modell offen |
 | `68K` | `68030` | `MVME147` | Board | MIN, DEV | geplant |
-| `X86` | `386` | `PC` | Board (PC mit Legacy-BIOS, auch QEMU `pc`) | MIN | Abbild vorhanden |
+| `X86` | `386` | `PC` | Board (PC mit Legacy-BIOS, auch QEMU `pc`) | MIN | BSP, in QEMU getestet |
 | `X86` | `N100` | `RJ44` | Board (Mini-PC mit UEFI, serielle Konsole an RJ45) | MIN | geplant |
-| `ARM64` | `CORTEX-A72` | `PI400` | Board | MIN, DEV | Abbild vorhanden |
-| `ARM64` | `CORTEX-A72` | `VIRT` | Emulator | MIN, DEV | Abbild vorhanden |
+| `ARM64` | `CORTEX-A72` | `PI400` | Board | MIN, DEV | BSP (auf der Hardware noch nicht getestet) |
+| `ARM64` | `CORTEX-A72` | `VIRT` | Emulator | MIN, DEV | BSP, in QEMU getestet |
 | `ARM32` | `ARM1176JZF-S` | `PIZERO` | Board | MIN | Kernel-Port vorhanden |
-| `RV64` | `RV64IMA` | `VIRT` | Emulator | MIN | Abbild vorhanden |
+| `RV64` | `RV64IMA` | `VIRT` | Emulator | MIN | BSP, in QEMU getestet |
 | `RV32` | ? | ? | Board (z. B. ESP32-C6, Board mit 7"-Display) | MIN | geplant |
 | `XTENSA` | `LX6` | `ESP32` | Board (auch QEMU) | MIN | Abbild vorhanden |
 
