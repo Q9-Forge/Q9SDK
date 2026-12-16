@@ -1,25 +1,79 @@
 #-------------------------------------------------------------------------------------------------
 # File:        q9makefile
 #
-# Description: Target tree of the Q9 SDK: builds the distributions of all ports.
-#              Targets other than help (boot, min, dist, zip, all, clean) run in every port below;
-#              qmake without a target lists them and the ports (DOC/05_ports.md).
+# Description: Target tree of the Q9 SDK: builds the distributions of all ports and the SDK layer
+#              (the sources, DOC/05_ports.md). Targets other than help and sdk (boot, min, media,
+#              dist, zip, all, test, clean) run in every architecture below first; all, test and
+#              clean then also handle the SDK layer. qmake without a target lists the targets and
+#              the ports.
 # Owner:       afoe / cla
-# Version:     0.1
+# Version:     0.2
 #
 # Edition History:
 #   #  Date        Comments                                                         By
 #   -- ----------  ---------------------------------------------------------------  ---
 #   1  2026-12-16  First version                                                    cla
+#   2  2026-12-16  SDK layer: sdk, and sdk in all, test, clean                      cla
 #-------------------------------------------------------------------------------------------------
 
 [global]
 SUBDIRS = ARM64 RV64 X86 XTENSA
 
+# The SDK tree to pack (its HEAD and the commits of its submodules) and the output; each can be
+# overridden from the environment or with -D
+SDK_SRC = $(Q9SDK)
+Q9_DIST = $(Q9SDK)/../Q9-Dist
+VERSION = dev
+# Longest file name the RBF file manager accepts; longer names are left out of the SDK layer
+MAX_NAME = 28
+
+SDK_WORK = $(Q9_DIST)/.work/SDK
+SDK_OUT = $(Q9_DIST)/SDK
+SDK_ZIP = $(Q9_DIST)/ZIP/q9-sdk-$(VERSION).zip
+
 help:
 	echo "Q9 target tree: distributions of all ports"
 	echo "  qmake boot | min | media | dist | zip | all | clean    run the target in every port below"
-	echo "  qmake test     boot every port that has an emulator and check it"
+	echo "  qmake dev      DEV layer of every architecture that has one"
+	echo "  qmake sdk      SDK layer: the sources of the SDK and its repositories as /dd/Q9SDK"
+	echo "                 -> $(SDK_OUT), q9-sdk-$(VERSION).zip (unpacks into /dd)"
+	echo "  qmake all      every port, the DEV layers, then the SDK layer"
+	echo "  qmake test     boot every port that has an emulator and check it; then build a"
+	echo "                 Q9-Tools command from the SDK layer on ARM64 VIRT"
 	echo "Ports:"
 	sh -c 'for f in `find . -mindepth 2 -name q9makefile | LC_ALL=C sort`; do grep -q "^PORT_NAME" "$f" || continue; d=${f#./}; d=${d%/q9makefile}; k=`sed -n "s/^PORT_KIND = //p" "$f"`; a=`sed -n "s/^PORT_ADDONS = //p" "$f"`; case "$a" in ""|none) a= ;; *) a=", add-on $a" ;; esac; printf "  %-30s %s%s\\n" "$d" "$k" "$a"; done'
 	echo "In a port folder, qmake lists the targets of that port."
+
+all: sdk
+
+sdk:
+	sh -c 'if git -C "$(SDK_SRC)" submodule status | grep -q "^-"; then echo "submodules of $(SDK_SRC) are not initialized: git submodule update --init" >&2; exit 1; fi'
+	rm -rf "$(SDK_WORK)" "$(SDK_OUT)"
+	mkdir -p "$(SDK_WORK)" "$(SDK_OUT)/Q9SDK"
+	sh -c 'git -C "$(SDK_SRC)" archive --format=tar HEAD | tar -x -C "$(SDK_OUT)/Q9SDK"'
+	sh -c 'cd "$(SDK_SRC)" && git submodule foreach --quiet "mkdir -p \"$(SDK_OUT)/Q9SDK/\$sm_path\" && git archive --format=tar \$sha1 | tar -x -C \"$(SDK_OUT)/Q9SDK/\$sm_path\""'
+	python3 -c "import os, shutil, sys; root, limit, report = sys.argv[1], int(sys.argv[2]), sys.argv[3]; long_names = sorted(os.path.relpath(os.path.join(d, n), root) for d, ds, fs in os.walk(root) for n in ds + fs if len(n.encode()) > limit); [shutil.rmtree(os.path.join(root, p)) if os.path.isdir(os.path.join(root, p)) else os.remove(os.path.join(root, p)) for p in long_names if os.path.lexists(os.path.join(root, p))]; open(report, 'w').write(''.join(p + chr(10) for p in long_names))" "$(SDK_OUT)" "$(MAX_NAME)" "$(SDK_WORK)/omitted"
+	sh -c 'cd "$(SDK_OUT)" && find . -type f | LC_ALL=C sort | xargs shasum -a 256' > "$(SDK_WORK)/sums"
+	mv "$(SDK_WORK)/sums" "$(SDK_OUT)/SDK-SHA256SUMS"
+	mv "$(SDK_WORK)/omitted" "$(SDK_OUT)/SDK-OMITTED.txt"
+	echo "layer     SDK (sources; names longer than $(MAX_NAME) characters in SDK-OMITTED.txt)" > "$(SDK_OUT)/SDK-BUILD.txt"
+	echo "version   $(VERSION)" >> "$(SDK_OUT)/SDK-BUILD.txt"
+	date -u "+date      %Y-%m-%d %H:%M:%S UTC" >> "$(SDK_OUT)/SDK-BUILD.txt"
+	echo "Q9SDK     `git -C "$(SDK_SRC)" rev-parse --short HEAD`" >> "$(SDK_OUT)/SDK-BUILD.txt"
+	sh -c 'git -C "$(SDK_SRC)" submodule status | sed "s/^ *\([0-9a-f]\{7\}\)[0-9a-f]* SRC\/\([^ ]*\).*/\2 \1/" | while read n c; do printf "%-9s %s\n" "$n" "$c"; done' >> "$(SDK_OUT)/SDK-BUILD.txt"
+	mkdir -p "$(Q9_DIST)/ZIP"
+	rm -f "$(SDK_ZIP)"
+	sh -c 'cd "$(SDK_OUT)" && zip -qrX "$(SDK_ZIP)" .'
+	echo "Built $(SDK_ZIP)"
+
+test:
+	mkdir -p "$(SDK_WORK)"
+	sh -c 'if [ -x "$(Q9_DIST)/ARM64/VIRT/RUN/run.sh" ] && [ -x "$(Q9_DIST)/ARM64/DEV/CMDS/qcc" ] && [ -d "$(SDK_OUT)/Q9SDK" ]; then rm -f "$(SDK_WORK)/skip"; else touch "$(SDK_WORK)/skip"; echo "SDK test skipped: needs ARM64 VIRT, the ARM64 DEV layer and qmake sdk"; fi'
+	sh -c '[ -f "$(SDK_WORK)/skip" ] || { rm -rf "$(SDK_WORK)/test" && cp -R "$(Q9_DIST)/ARM64/VIRT" "$(SDK_WORK)/test" && cp -R "$(Q9_DIST)/ARM64/DEV/." "$(SDK_WORK)/test/MEDIA/MIN/"; }'
+	sh -c '[ -f "$(SDK_WORK)/skip" ] || cp -R "$(SDK_OUT)/." "$(SDK_WORK)/test/MEDIA/MIN/"'
+	sh -c '[ -f "$(SDK_WORK)/skip" ] || python3 "$(Q9SDK)/tests/boot_dist.py" --check "dir /dd/Q9SDK/SRC=Q9-Tools" --check "qcc -o /dd/CMDS_QCC/xecho /dd/Q9SDK/SRC/Q9-Tools/SYSTEM/echo/echo.c=xecho" --check "/dd/CMDS_QCC/xecho built from the SDK layer=built from the SDK layer" -- sh "$(SDK_WORK)/test/RUN/run.sh" --memory 512M'
+	rm -rf "$(SDK_WORK)/test" "$(SDK_WORK)/skip"
+
+clean:
+	rm -rf "$(SDK_WORK)" "$(SDK_OUT)"
+	rm -f "$(SDK_ZIP)"
