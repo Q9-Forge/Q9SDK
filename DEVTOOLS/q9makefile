@@ -1,0 +1,75 @@
+#-------------------------------------------------------------------------------------------------
+# File:        q9makefile
+#
+# Description: Tools of the development systems and the add-on packages for one host
+#              (DOC/05_ports.md). First add-on: flux, the emulators we build ourselves (QEMU with
+#              the Q9 device models, the ARM64 launchers, Q9-Flux-68k). The package needs the
+#              Homebrew libraries the programs were linked with (REQUIRES.txt). Run qmake without
+#              a target for the list of targets.
+# Owner:       afoe / cla
+# Version:     0.1
+#
+# Edition History:
+#   #  Date        Comments                                                         By
+#   -- ----------  ---------------------------------------------------------------  ---
+#   1  2026-12-17  First version: add-on package flux, install                      cla
+#-------------------------------------------------------------------------------------------------
+
+[global]
+# Host, sources and output; each can be overridden from the environment or with -D
+HOST = MACOS_ARM64
+HOST_FILE = macos_arm64
+Q9_FLUX = $(Q9SDK)/SRC/Q9-Flux
+Q9_DIST = $(Q9SDK)/../Q9-Dist
+VERSION = dev
+
+PI400 = $(Q9_FLUX)/Q9-Flux-PI400
+QEMU_BIN = $(PI400)/build/qemu-system-aarch64
+FLUX68K_BIN = $(Q9_FLUX)/Q9-Flux-68k/build/macos/q9.exe
+FLUX_WORK = $(Q9_DIST)/.work/ADDONS/flux
+FLUX_OUT = $(Q9_DIST)/ADDONS/flux-$(HOST_FILE)
+FLUX_ZIP = $(Q9_DIST)/ZIP/q9-flux-$(HOST_FILE)-$(VERSION).zip
+INSTALL_DIR = $(Q9SDK)/DEVTOOLS/$(HOST)/BIN
+
+help:
+	echo "Development tools and add-on packages for $(HOST)"
+	echo "  qmake flux     add-on package flux: qemu-system-aarch64 with the Q9 device models,"
+	echo "                 launchers flux-q9-arm64 and flux-pi400, Q9-Flux-68k (q9.exe)"
+	echo "                 -> $(FLUX_OUT), q9-flux-$(HOST_FILE)-$(VERSION).zip"
+	echo "                 (builds QEMU first if $(QEMU_BIN) is missing: takes several minutes)"
+	echo "  qmake install  copy the flux programs into $(INSTALL_DIR), where the start scripts"
+	echo "                 of the distributions find them"
+	echo "  qmake clean"
+	echo "Sources: $(Q9_FLUX)"
+
+flux:
+	sh -c 'test -x "$(QEMU_BIN)" || { git -C "$(Q9_FLUX)" submodule update --init Q9-Flux-PI400/third_party/qemu && cd "$(Q9_FLUX)" && python3 Q9-Flux-Devices/DHF/qemu/setup.py && mkdir -p "$(PI400)/build" && cd "$(PI400)/build" && ../third_party/qemu/configure --target-list=aarch64-softmmu --disable-docs && ninja qemu-system-aarch64; }'
+	sh -c '"$(QEMU_BIN)" -device help | grep -q q9-dhf || { echo "$(QEMU_BIN) lacks the device q9-dhf" >&2; exit 1; }'
+	sh -c 'cd "$(Q9_FLUX)/Q9-Flux-68k" && make native'
+	rm -rf "$(FLUX_WORK)" "$(FLUX_OUT)"
+	mkdir -p "$(FLUX_WORK)" "$(FLUX_OUT)"
+	cp "$(QEMU_BIN)" "$(PI400)/bin/flux-q9-arm64" "$(PI400)/bin/flux-pi400" "$(FLUX68K_BIN)" "$(FLUX_OUT)/"
+	cp ADDON_FLUX.md ADDON_FLUX_de.md "$(FLUX_OUT)/"
+	sh -c 'for f in "$(FLUX_OUT)/qemu-system-aarch64" "$(FLUX_OUT)/q9.exe"; do otool -L "$f"; done | sed -n "s|.*/opt/homebrew/opt/\([^/]*\)/.*|\1|p" | LC_ALL=C sort -u' > "$(FLUX_WORK)/requires"
+	sh -c 'printf "%s\n" "Homebrew packages the programs of flux need:" "" "    brew install `tr "\n" " " < "$(FLUX_WORK)/requires"`"' > "$(FLUX_OUT)/REQUIRES.txt"
+	echo "add-on    flux $(HOST)" > "$(FLUX_OUT)/BUILD.txt"
+	echo "version   $(VERSION)" >> "$(FLUX_OUT)/BUILD.txt"
+	date -u "+date      %Y-%m-%d %H:%M:%S UTC" >> "$(FLUX_OUT)/BUILD.txt"
+	echo "Q9-Flux   `git -C "$(Q9_FLUX)" describe --always --dirty`" >> "$(FLUX_OUT)/BUILD.txt"
+	echo "QEMU      `"$(QEMU_BIN)" --version | head -1`" >> "$(FLUX_OUT)/BUILD.txt"
+	sh -c 'cd "$(FLUX_OUT)" && find . -type f ! -name SHA256SUMS | LC_ALL=C sort | xargs shasum -a 256' > "$(FLUX_WORK)/sums"
+	mv "$(FLUX_WORK)/sums" "$(FLUX_OUT)/SHA256SUMS"
+	mkdir -p "$(Q9_DIST)/ZIP"
+	rm -f "$(FLUX_ZIP)"
+	sh -c 'cd "$(FLUX_OUT)" && zip -qrX "$(FLUX_ZIP)" .'
+	echo "Built $(FLUX_ZIP)"
+
+install:
+	sh -c 'test -x "$(FLUX_OUT)/flux-q9-arm64" || { echo "no flux package yet: qmake flux" >&2; exit 1; }'
+	mkdir -p "$(INSTALL_DIR)"
+	cp "$(FLUX_OUT)/qemu-system-aarch64" "$(FLUX_OUT)/flux-q9-arm64" "$(FLUX_OUT)/flux-pi400" "$(FLUX_OUT)/q9.exe" "$(INSTALL_DIR)/"
+	echo "Installed flux into $(INSTALL_DIR)"
+
+clean:
+	rm -rf "$(FLUX_WORK)" "$(FLUX_OUT)"
+	rm -f "$(FLUX_ZIP)"
