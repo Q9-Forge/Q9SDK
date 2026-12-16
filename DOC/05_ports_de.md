@@ -1,10 +1,10 @@
-# 5 Ports und Auslieferungsschichten
+# 5 Ports, BSP und Distributionen
 
 English version: [05_ports.md](05_ports.md)
 
-Dieses Kapitel legt fest, wie das SDK Rechner beschreibt (Ports), aus welchen
-Schichten ein Q9-System ausgeliefert wird und mit welchen Makefiles das alles
-gebaut wird.
+Dieses Kapitel legt fest, wie das SDK Rechner beschreibt (Ports und ihre
+BSP), was ein Benutzer für einen Rechner bekommt (Distribution) und mit
+welchen Makefiles das alles gebaut wird.
 **Stand: Entwurf zur Durchsicht; noch ist kein Port-Ordner angelegt.**
 
 ## 5.1 Begriffe
@@ -18,6 +18,17 @@ Rechner nicht durcheinandergeraten, gibt es drei Ebenen:
 | Prozessortyp | der richtige Name des Prozessorkerns | `68030`, `386`, `CORTEX-A72`, `ARM1176JZF-S`, `LX6` |
 | Port | ein bestimmter Rechner mit diesem Prozessortyp | `CB030`, `PC`, `PI400` |
 
+Dazu kommen zwei Begriffe für das, was zu einem Port gehört:
+
+| Begriff | Bedeutung | Beispiel |
+|---|---|---|
+| **BSP** (Board Support Package) | der Port-Ordner im SDK: Beschreibung des Rechners, Verweise auf die Quellen, Doku; aus ihm wird die Distribution gebaut | `Q9/ARM64/PORTS/CORTEX-A72/PI400/` |
+| **Distribution** | das, was ein Benutzer für einen Port herunterlädt: Boot- oder ROM-Abbild, Datenträger in Schichten, Anleitungen | `Q9-Dist/ARM64/PI400/` |
+
+Das entspricht dem üblichen Sprachgebrauch: Ein BSP braucht, wer das System
+für ein Board *baut oder anpasst*; eine Distribution braucht, wer es
+*benutzt*.
+
 Die Architektur richtet sich nach dem **Befehlssatz**, nicht nach dem Chip.
 Deshalb heißt die bisherige Architektur „ESP32“ künftig `XTENSA`: Die
 klassischen ESP32 haben einen Xtensa-Kern, neuere Chips der Familie (C3, C6,
@@ -25,22 +36,24 @@ P4) dagegen einen RISC-V-Kern und gehören zu `RV32`.
 
 Ein **Emulator**, der einen echten Rechner nachbildet, benutzt dessen Port:
 Q9-Flux startet den Port `CB030`. Einen eigenen **Emulator-Port** bekommt nur
-ein Rechner, den es allein als Emulatormodell gibt, etwa die Maschine `virt`
-von QEMU. Emulator-Ports heißen `VIRT`, so wie die Maschine in QEMU und
-Q9-Flux heißt; unter diesem Namen findet man sie dort in der Doku. Ein Port, der eigens auf einen Emulator zugeschnitten ist, bleibt
-möglich; im Normalfall wird aber ein echter Port benutzt.
+ein Rechner, den es allein als Emulatormodell gibt. Emulator-Ports heißen
+`VIRT`, so wie die Maschine in QEMU und Q9-Flux heißt; unter diesem Namen
+findet man sie dort in der Doku. Ein Port, der eigens auf einen Emulator
+zugeschnitten ist, bleibt möglich; im Normalfall wird aber ein echter Port
+benutzt.
 
-## 5.2 Der Baum
+## 5.2 Das BSP
 
 ```
 Q9SDK/Q9/<ARCH>/PORTS/<Prozessortyp>/<PORT>/
     q9makefile          Beschreibung, Verweise und Ziele (siehe 5.3 und 5.7)
     README.md, README_de.md
+    DIST/               Texte für die Distribution (README, INSTALL)
 ```
 
 Regeln:
 
-1. **Kein Quellcode im Port.** Das `q9makefile` nennt Kernel, Manager,
+1. **Kein Quellcode im BSP.** Das `q9makefile` nennt Kernel, Manager,
    Treiber und Deskriptoren in `SRC/` und die Kenndaten des Rechners. Auch Code,
    den nur ein Rechner braucht (Startcode, Takt, Uhr, Boot-HAL), liegt in
    `SRC/`, zum Beispiel unter `SRC/Q9-OS/kernel/ports/<arch>/`. Das ersetzt
@@ -61,21 +74,38 @@ eigenes Dateiformat ist vorerst nicht nötig.
 |---|---|
 | `PORT_ARCH`, `PORT_CPU`, `PORT_NAME` | Platz im Baum |
 | `PORT_KIND` | `board` (echter Rechner) oder `emulator` |
-| `PORT_BOOT` | Bootweg und das Bootabbild, das dabei entsteht |
+| `PORT_BOOT` | Bootweg und das Boot- oder ROM-Abbild, das dabei entsteht |
 | `PORT_CONSOLE` | Konsolgerät |
-| `PORT_DRIVE` | Standardlaufwerk hinter `/dd`, sein Medium und Abbildformat |
+| `PORT_DRIVE` | Standardlaufwerk hinter `/dd`, sein Medium und Format |
 | `PORT_MODULES` | Kernel, Manager, Treiber, Deskriptoren (Pfade in `SRC/`) |
 | `PORT_OPTIONS` | erlaubte Varianten, z. B. `DRIVE=dw0` |
 
-## 5.4 Schichten
+## 5.4 Die Distribution
 
-Jeder Port wird in bis zu drei Schichten ausgeliefert. Man lädt nur, was man
-braucht: zum Ausprobieren `MIN`, zum Übersetzen auf dem Zielsystem dazu `DEV`,
-für die Arbeit am System selbst dazu `SDK`.
+Die Distribution eines Ports enthält alles, was man braucht, um Q9 auf diesem
+Rechner zu betreiben:
+
+```
+Q9-Dist/<ARCH>/<PORT>/
+├── BOOT/           Boot- oder ROM-Abbild (q9boot.elf mit Firmware, q9rom.bin, Flash-Abbild)
+├── MEDIA/MIN/      /dd-Baum der Schicht MIN
+├── README.md       was das ist, was man braucht, Kurzanleitung
+├── INSTALL.md      Datenträger schreiben bzw. ROM brennen, erster Start,
+│                   erste Befehle, eigenen Port ableiten
+└── SHA256SUMS, BUILD.txt   Prüfsummen, Bauprotokoll
+```
+
+Die Texte für `README.md` und `INSTALL.md` stehen im BSP unter `DIST/`.
+
+### 5.4.1 Schichten des Datenträgers
+
+Der Datenträger wird in bis zu drei Schichten ausgeliefert. Man lädt nur, was
+man braucht: zum Ausprobieren `MIN`, zum Übersetzen auf dem Zielsystem dazu
+`DEV`, für die Arbeit am System selbst dazu `SDK`.
 
 | Schicht | hängt ab von | Inhalt | ZIP-Datei |
 |---|---|---|---|
-| `MIN` | ARCH und Port | Bootabbild; `/dd` mit `SYS`, `CMDS` (die üblichen Werkzeuge, ohne Compiler), Startdateien; Port-Header in `/dd/DEFS/PORT` | `q9-<arch>-<port>-min-<version>.zip` |
+| `MIN` | ARCH und Port | `/dd` mit `SYS`, `CMDS` (die üblichen Werkzeuge, ohne Compiler), Startdateien; Port-Header in `/dd/DEFS/PORT` | `q9-<arch>-<port>-min-<version>.zip` |
 | `DEV` | ARCH | `qcc` mit seinen Stufen, `qmake`, `DEFS`, `LIBS`, `SYS/qcc.conf`: alles zum Übersetzen | `q9-<arch>-dev-<version>.zip` |
 | `SDK` | nichts | die Quellen aller Repos, `DOC`, Beispiele | `q9-sdk-<version>.zip` |
 
@@ -85,17 +115,30 @@ Regeln:
    in der Reihenfolge `MIN`, `DEV`, `SDK` in dasselbe Verzeichnis, entsteht der
    vollständige `/dd`-Baum. Landet ein Name in zwei Schichten, bricht der Bau
    ab (wie Regel 3 in Abschnitt 2.4).
-2. **Port-Header gehören zu `MIN`.** Wer auf dem Zielsystem einen Treiber für
+2. **`DEV` und `SDK` gibt es nur einmal.** `DEV` wird je Architektur gebaut,
+   `SDK` einmal für alle; die Distributionen der Ports verweisen darauf.
+3. **Port-Header gehören zu `MIN`.** Wer auf dem Zielsystem einen Treiber für
    seinen Rechner übersetzt, braucht dessen Kenndaten (Adressen,
    Speicherkarte). Sie liegen in `/dd/DEFS/PORT`, damit `DEV` nur von der
    Architektur abhängt.
-3. **Nur `MIN`** gibt es für `ARM32`, `RV32` und `XTENSA`. `X86` und `RV64`
+4. **Nur `MIN`** gibt es für `ARM32`, `RV32` und `XTENSA`. `X86` und `RV64`
    bekommen `DEV`, sobald ihr nativer Compiler fertig ist.
-4. **Verzeichnis oder Abbild.** Ist `/dd` ein Verzeichnis (SD-Karte des Pi,
-   DriveWire, Host-Verzeichnis), werden die Schichten so benutzt, wie sie
-   sind. Hat der Port ein Platten- oder Flash-Abbild (`PC`, `CB030`,
-   `XTENSA`), schreibt das Ziel `image` die entpackten Schichten in dieses
-   Abbild.
+5. **Verzeichnis oder Datenträger-Abbild.** Ist `/dd` ein Verzeichnis
+   (SD-Karte des Pi, DriveWire, Host-Verzeichnis), werden die Schichten so
+   benutzt, wie sie sind. Hat der Port eine Platte oder einen Flash (`PC`,
+   `CB030`, `XTENSA`), schreibt das Ziel `media` die entpackten Schichten in
+   dessen Abbild.
+
+### 5.4.2 Quellcode
+
+Eine Distribution enthält keine eigenen Quellen; der Quellcode ist die
+Schicht `SDK`. Wer ihn haben will, hat zwei Wege:
+
+- **auf dem Entwicklungsrechner:** das SDK klonen,
+  `git clone --recurse-submodules` des Repos `Q9SDK`;
+- **auf dem Zielsystem:** die Schicht `SDK` mit in seine Distribution
+  aufnehmen. Dann liegen die Quellen auf dem Q9-System und lassen sich dort
+  zusammen mit `DEV` nativ übersetzen.
 
 ## 5.5 Ausgabe
 
@@ -106,10 +149,9 @@ neben dem SDK auf der Ebene der Repos:
 
 ```
 Q9-Dist/
-├── <ARCH>/<PORT>/BOOT/     Bootabbild des Ports
-├── <ARCH>/<PORT>/MIN/      /dd-Baum der Schicht MIN
-├── <ARCH>/DEV/             /dd-Baum der Schicht DEV
-├── SDK/                    /dd-Baum der Schicht SDK
+├── <ARCH>/<PORT>/          Distribution eines Ports (5.4)
+├── <ARCH>/DEV/             /dd-Baum der Schicht DEV, für alle Ports der ARCH
+├── SDK/                    /dd-Baum der Schicht SDK, für alle Ports
 └── ZIP/                    fertige ZIP-Dateien, SHA256SUMS, Bauprotokoll
 ```
 
@@ -130,13 +172,13 @@ Stelle bauen kann, so dass man sich auf jeder Ebene schnell zurechtfindet.
 
 | Ebene | Makefile | Ziele |
 |---|---|---|
-| Port | `Q9/<ARCH>/PORTS/<CPU>/<PORT>/q9makefile` | `help` `boot` `min` `image` `zip` `all` `clean` |
+| Port (BSP) | `Q9/<ARCH>/PORTS/<CPU>/<PORT>/q9makefile` | `help` `boot` `min` `media` `dist` `zip` `all` `clean` |
 | Architektur | `Q9/<ARCH>/q9makefile` | `help` `ports` (alle Ports der Architektur) `dev` `all` `clean` |
 | Zielbaum | `Q9/q9makefile` | `help` `all` `sdk` `release` |
 | Entwicklungssysteme | `DEVTOOLS/q9makefile` | `help` und je Systemordner ein Ziel |
 
 Die oberen Ebenen rufen die unteren über `SUBDIRS` auf und bauen nichts
-selbst. Die Port-Makefiles rufen die vorhandenen Bauwerkzeuge auf
+selbst. Die Makefiles der BSP rufen die vorhandenen Bauwerkzeuge auf
 (`SRC/Q9-OS/tools/image/…`, `q9tree.py`) und schreiben sie nicht neu.
 
 Beispiel im Port `PI400`:
@@ -146,8 +188,9 @@ $ qmake
 Port ARM64/CORTEX-A72/PI400 (board)
   qmake boot     Bootabbild (q9boot.elf, Firmware, config.txt)
   qmake min      Schicht MIN
+  qmake dist     Distribution: Boot + MIN + README, INSTALL
   qmake zip      q9-arm64-pi400-min-<version>.zip
-  qmake all      boot + min + zip
+  qmake all      dist + zip
   qmake clean
 Ausgabe: $(Q9_DIST)/ARM64/PI400/
 ```
@@ -181,5 +224,5 @@ Prozessortyp von `RV64/VIRT` ist der Befehlssatz, für den übersetzt wird.
   eigene Änderung im SDK und in der Vorlage in Q9-QCC.
 - Auslieferung der ZIP-Dateien: als Release-Dateien oder als Repo.
 - Weitere Rechner: zweiter x86-Mini-PC, RV32-Board, Atari-Modell.
-- Erste Schritte: Port `PI400` mit `boot` und `min`, danach `DEV`, `SDK`,
-  die übrigen Ports und `DEVTOOLS`.
+- Erste Schritte: BSP `PI400` mit `boot` und `min`, danach `dist`, `DEV`,
+  `SDK`, die übrigen Ports und `DEVTOOLS`.

@@ -1,4 +1,4 @@
-# 5 Ports and distribution layers
+# 5 Ports, BSP and distributions
 
 German version (detailed): [05_ports_de.md](05_ports_de.md)
 
@@ -11,23 +11,26 @@ Status: draft for review; no port directory is built yet.
 | Architecture (ARCH) | instruction set family, a folder under `Q9/` | `68K`, `X86`, `ARM64`, `ARM32`, `RV64`, `RV32`, `XTENSA` |
 | CPU type | the real name of the processor core | `68030`, `386`, `CORTEX-A72`, `ARM1176JZF-S`, `LX6` |
 | Port | one concrete machine with that CPU type | `CB030`, `PC`, `PI400` |
+| BSP (board support package) | the port folder in the SDK: description, references to the sources, documentation; it builds the distribution | `Q9/ARM64/PORTS/CORTEX-A72/PI400/` |
+| Distribution | what a user downloads for a port: boot or ROM image, media in layers, instructions | `Q9-Dist/ARM64/PI400/` |
 
 An emulator that models a real machine runs that machine's port (Q9-Flux runs
-`CB030`). Only a machine that exists solely as an emulator model (QEMU `virt`)
-gets an *emulator port* of its own. Emulator ports are called `VIRT`, the name
-the machine has in QEMU and Q9-Flux.
+`CB030`). Only a machine that exists solely as an emulator model gets an
+*emulator port* of its own. Emulator ports are called `VIRT`, the name the
+machine has in QEMU and Q9-Flux.
 
-## Tree
+## BSP
 
 ```
 Q9SDK/Q9/<ARCH>/PORTS/<CPU type>/<PORT>/
-    q9makefile          description and references, targets (see below)
+    q9makefile          description, references, targets
     README.md, README_de.md
+    DIST/               texts for the distribution (README, INSTALL)
 ```
 
 Rules:
 
-1. A port holds **no source code**. Its `q9makefile` names the kernel, managers,
+1. A BSP holds **no source code**. Its `q9makefile` names the kernel, managers,
    drivers and descriptors in `SRC/` and the parameters of the machine. Code that
    only one machine needs (start-up, tick, clock, boot HAL) lives in `SRC/` as
    well, e.g. under `SRC/Q9-OS/kernel/ports/<arch>/`.
@@ -36,36 +39,56 @@ Rules:
 3. One port per machine. Variants of the same machine (another boot drive such as
    DriveWire instead of SD) are options of the port, not new ports.
 
-## Description in the q9makefile
+Description variables at the top of the `q9makefile`:
 
 | Variable | Content |
 |---|---|
 | `PORT_ARCH`, `PORT_CPU`, `PORT_NAME` | position in the tree |
 | `PORT_KIND` | `board` or `emulator` |
-| `PORT_BOOT` | boot method and the boot image it produces |
+| `PORT_BOOT` | boot method and the boot or ROM image it produces |
 | `PORT_CONSOLE` | console device |
-| `PORT_DRIVE` | default drive behind `/dd`, its medium and image format |
+| `PORT_DRIVE` | default drive behind `/dd`, its medium and format |
 | `PORT_MODULES` | kernel, managers, drivers, descriptors (paths in `SRC/`) |
 | `PORT_OPTIONS` | allowed variants, e.g. `DRIVE=dw0` |
 
-## Layers
+## Distribution
 
-Every port is delivered in up to three layers. Each file belongs to exactly one
-layer; unpacking the ZIP files in this order into one directory gives the full
-`/dd` tree. A build that puts a name into two layers stops.
+```
+Q9-Dist/<ARCH>/<PORT>/
+├── BOOT/           boot or ROM image (q9boot.elf + firmware, q9rom.bin, flash image)
+├── MEDIA/MIN/      /dd tree of the MIN layer
+├── README.md       what it is, what is needed, short guide
+├── INSTALL.md      write the media or the ROM, first start, first commands,
+│                   deriving a port of one's own
+└── SHA256SUMS, BUILD.txt
+```
+
+### Media layers
 
 | Layer | Depends on | Content | ZIP |
 |---|---|---|---|
-| `MIN` | ARCH + port | boot image, `/dd` with `SYS`, `CMDS` (usual tools), start-up files, port headers in `/dd/DEFS/PORT` | `q9-<arch>-<port>-min-<version>.zip` |
+| `MIN` | ARCH + port | `/dd` with `SYS`, `CMDS` (usual tools, no compiler), start-up files, port headers in `/dd/DEFS/PORT` | `q9-<arch>-<port>-min-<version>.zip` |
 | `DEV` | ARCH | `qcc` and its stages, `qmake`, `DEFS`, `LIBS`, `SYS/qcc.conf` | `q9-<arch>-dev-<version>.zip` |
 | `SDK` | nothing | sources of all repositories, `DOC`, examples | `q9-sdk-<version>.zip` |
 
-`ARM32`, `RV32` and `XTENSA` get `MIN` only. `X86` and `RV64` get `DEV` once their
-native compiler exists.
+1. Each file belongs to exactly one layer; unpacking `MIN`, `DEV`, `SDK` in this
+   order into one directory gives the full `/dd` tree. A name in two layers stops
+   the build.
+2. `DEV` is built once per architecture, `SDK` once in total; the distributions
+   of the ports refer to them.
+3. `ARM32`, `RV32` and `XTENSA` get `MIN` only. `X86` and `RV64` get `DEV` once
+   their native compiler exists.
+4. Where `/dd` is a directory (Pi SD card, DriveWire, host directory) the layers
+   are used as they are. Ports with a disk or flash medium (`PC`, `CB030`,
+   `XTENSA`) get the target `media`, which writes the unpacked layers into it.
 
-Ports whose `/dd` is a directory (Pi SD card, DriveWire, host directory) use the
-layers as they are. Ports with a disk or flash image (`PC`, `CB030`, `XTENSA`)
-get the target `image`, which writes the unpacked layers into that image.
+### Source code
+
+A distribution carries no extra sources. The source code is the `SDK` layer:
+
+- on the host: clone the SDK, `git clone --recurse-submodules` of `Q9SDK`;
+- on the target: add the `SDK` layer to the distribution; the sources are then
+  on the Q9 system and, with `DEV`, can be built there natively.
 
 ## Output
 
@@ -73,10 +96,12 @@ Built files never go into the `Q9SDK` tree (the `SDK` layer packs that tree).
 The output root is `Q9_DIST`, by default `$Q9SDK/../Q9-Dist`:
 
 ```
-Q9-Dist/<ARCH>/<PORT>/BOOT/  MIN/     Q9-Dist/<ARCH>/DEV/     Q9-Dist/SDK/     Q9-Dist/ZIP/
+Q9-Dist/<ARCH>/<PORT>/   Q9-Dist/<ARCH>/DEV/   Q9-Dist/SDK/   Q9-Dist/ZIP/
 ```
 
 `Q9-Dist` may become a repository of its own; it is never a submodule of `Q9SDK`.
+The target `release` writes the ZIP files, `SHA256SUMS` and a build record
+(version, date, commit of every repository, tool chain).
 
 ## Targets
 
@@ -85,9 +110,9 @@ that is `help`, which lists what can be built there.
 
 | Level | Makefile | Targets |
 |---|---|---|
-| Port | `Q9/<ARCH>/PORTS/<CPU>/<PORT>/q9makefile` | `help` `boot` `min` `image` `zip` `all` `clean` |
+| Port (BSP) | `Q9/<ARCH>/PORTS/<CPU>/<PORT>/q9makefile` | `help` `boot` `min` `media` `dist` `zip` `all` `clean` |
 | Architecture | `Q9/<ARCH>/q9makefile` | `help` `ports` (all ports) `dev` `all` `clean` |
-| Target tree | `Q9/q9makefile` | `help` `all` `sdk` `release` (all ZIPs, `SHA256SUMS`, build record with the commit of every repository) |
+| Target tree | `Q9/q9makefile` | `help` `all` `sdk` `release` |
 | Development systems | `DEVTOOLS/q9makefile` | `help` and one target per system folder |
 
 Example:
@@ -97,8 +122,9 @@ $ qmake
 Port ARM64/CORTEX-A72/PI400 (board)
   qmake boot     boot image (q9boot.elf, firmware, config.txt)
   qmake min      MIN layer
+  qmake dist     distribution: boot + MIN + README, INSTALL
   qmake zip      q9-arm64-pi400-min-<version>.zip
-  qmake all      boot + min + zip
+  qmake all      dist + zip
   qmake clean
 Output: $(Q9_DIST)/ARM64/PI400/
 ```
@@ -123,5 +149,5 @@ Output: $(Q9_DIST)/ARM64/PI400/
 
 - `ESP32` becomes `XTENSA` in `qmake.conf` (letter `E` stays): separate change.
 - Publishing the ZIP files: release assets or a repository.
-- First steps: port `PI400` with `boot` and `min`, then `DEV`, `SDK`, the other
-  ports, `DEVTOOLS`.
+- First steps: BSP `PI400` with `boot` and `min`, then `dist`, `DEV`, `SDK`, the
+  other ports, `DEVTOOLS`.
