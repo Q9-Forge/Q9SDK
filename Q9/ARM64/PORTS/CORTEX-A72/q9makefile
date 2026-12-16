@@ -19,6 +19,7 @@ SUBDIRS = PI400 VIRT
 help:
 	echo "ARM64 ports with a Cortex-A72"
 	echo "  qmake boot | min | dist | zip | all | clean    run the target in every port below"
+	echo "  qmake test     boot every port that has an emulator and check it"
 	echo "Ports:"
 	sh -c 'for f in `find . -mindepth 2 -name q9makefile | LC_ALL=C sort`; do grep -q "^PORT_NAME" "$f" || continue; d=${f#./}; d=${d%/q9makefile}; k=`sed -n "s/^PORT_KIND = //p" "$f"`; a=`sed -n "s/^PORT_ADDONS = //p" "$f"`; case "$a" in ""|none) a= ;; *) a=", add-on $a" ;; esac; printf "  %-30s %s%s\\n" "$d" "$k" "$a"; done'
 	echo "In a port folder, qmake lists the targets of that port."

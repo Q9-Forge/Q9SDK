@@ -33,6 +33,8 @@ Die Variablen `Q9_OS`, `Q9_TOOLS`, `Q9_DIST` und `VERSION` gelten wie im BSP
 | `min` | Schicht MIN nach `MEDIA/MIN/` (`init.mod`, `CMDS`, `SCRIPTS`) |
 | `dist` | dazu `RUN/run.sh`, README, INSTALL, `SHA256SUMS`, `BUILD.txt` |
 | `zip` / `all` | ZIP-Datei; ihre Wurzel ist `/dd` mit `q9boot.elf` und `run.sh` |
+| `start` | startet die Distribution im Emulator, direkt am Terminal (braucht qmake 0.31) |
+| `test` | startet eine Kopie der Distribution ohne Bediener und prüft Prompt, `dir`, `mdir`, `echo` (`tests/boot_dist.py`) |
 | `clean` | löscht Arbeitsordner, Distribution und ZIP-Datei |
 
 ## Startskript

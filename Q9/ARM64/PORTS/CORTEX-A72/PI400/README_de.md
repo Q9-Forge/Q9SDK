@@ -39,6 +39,7 @@ Ordner funktionieren nicht; bitte absolute Pfade angeben.
 | `min` | Schicht MIN nach `MEDIA/MIN/`; prüft, dass kein Name in BOOT und MIN zugleich vorkommt |
 | `dist` | dazu README, INSTALL, `SHA256SUMS` und `BUILD.txt` (Commit von Q9-OS, Q9-Tools, Q9SDK) |
 | `zip` / `all` | ZIP-Datei mit BOOT und MIN als Wurzel der SD-Karte |
+| `start`, `test` | für diesen Port gibt es noch keinen Emulator; `test` wird übersprungen |
 | `clean` | löscht Arbeitsordner, Distribution und ZIP-Datei |
 
 ## Ausgabe

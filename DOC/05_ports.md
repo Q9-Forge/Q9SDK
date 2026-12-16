@@ -133,12 +133,18 @@ The target `release` writes the ZIP files, `SHA256SUMS` and a build record
 
 ## Targets
 
-`qmake` without a target runs the first target; in every makefile of this chapter
-that is `help`, which lists what can be built there.
+`qmake` without a target runs the first target. **Every q9makefile of this chapter
+has `help` as its first target**: it says what the makefile does and lists what
+can be built there.
+
+`start` runs the distribution in its emulator on the terminal; the BSP lists it in
+`INTERACTIVE`, which needs qmake 0.31. `test` boots a copy without a user and checks
+it with `tests/boot_dist.py`; ports without an emulator skip it, so `qmake test`
+in `Q9/` tests every port that can be tested.
 
 | Level | Makefile | Targets |
 |---|---|---|
-| Port (BSP) | `Q9/<ARCH>/PORTS/<CPU>/<PORT>/q9makefile` | `help` `boot` `min` `media` `dist` `zip` `all` `clean` |
+| Port (BSP) | `Q9/<ARCH>/PORTS/<CPU>/<PORT>/q9makefile` | `help` `boot` `min` `media` `dist` `zip` `all` `start` `test` `clean` |
 | Architecture | `Q9/<ARCH>/q9makefile`, `PORTS/`, `PORTS/<CPU>/` | `help` (lists the ports below), `dev`; any port target runs in every port below |
 | Target tree | `Q9/q9makefile` | `help` (lists all ports), `sdk`, `release`; any port target runs in every port |
 | Development systems | `DEVTOOLS/q9makefile` | `help`, one target per system folder, add-on packages (`flux`, `drivewire`) |

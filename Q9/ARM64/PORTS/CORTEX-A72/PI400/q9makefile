@@ -6,12 +6,13 @@
 #              Q9-Tools. Holds no source code (DOC/05_ports.md). Run qmake without a target for
 #              the list of targets.
 # Owner:       afoe / cla
-# Version:     0.1
+# Version:     0.2
 #
 # Edition History:
 #   #  Date        Comments                                                         By
 #   -- ----------  ---------------------------------------------------------------  ---
 #   1  2026-12-16  First BSP: boot, min, dist, zip                                  cla
+#   2  2026-12-16  Targets start and test (no emulator for this port yet)           cla
 #-------------------------------------------------------------------------------------------------
 
 [global]
@@ -25,6 +26,9 @@ PORT_CONSOLE = HDMI and keyboard (/term), USB serial (/t0)
 PORT_DRIVE = /sd0 (SD card, FAT32), alias /dd
 PORT_MODULES = Q9-OS kernel/ports/arm64 (Q9A_BOARD=pi400), init kernel/ports/arm64/pi400/native/init.json
 PORT_OPTIONS = Q9A_PI_DEBUG=1 (diagnostic output)
+PORT_EMULATOR = none
+PORT_ADDONS = none
+PORT_REQUIRES = none
 
 # Sources and output; each can be overridden from the environment or with -D
 Q9_OS = $(Q9SDK)/SRC/Q9-OS
@@ -44,6 +48,8 @@ help:
 	echo "  qmake dist     distribution: boot + MIN + README, INSTALL, SHA256SUMS, BUILD.txt"
 	echo "  qmake zip      q9-arm64-pi400-min-$(VERSION).zip (SD card root)"
 	echo "  qmake all      dist + zip"
+	echo "  qmake start    (no emulator for this port yet)"
+	echo "  qmake test     (no emulator for this port yet; skipped)"
 	echo "  qmake clean"
 	echo "Sources: $(Q9_OS), $(Q9_TOOLS)"
 	echo "Output:  $(OUT)"
@@ -81,6 +87,13 @@ zip: dist
 	sh -c 'cd "$(OUT)/MEDIA/MIN" && zip -qrX "$(ZIP)" .'
 	sh -c 'cd "$(OUT)" && zip -qX "$(ZIP)" README.md README_de.md INSTALL.md INSTALL_de.md SHA256SUMS BUILD.txt'
 	echo "Built $(ZIP)"
+
+start:
+	echo "$(PORT_NAME): no emulator for this port yet" >&2
+	false
+
+test:
+	echo "$(PORT_NAME): no emulator for this port yet, test skipped"
 
 clean:
 	rm -rf "$(WORK)" "$(OUT)"

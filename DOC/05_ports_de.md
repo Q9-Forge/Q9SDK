@@ -211,13 +211,21 @@ sich jede ausgelieferte Datei genau einem Stand der Quellen zuordnen.
 
 ## 5.7 Makefiles und Ziele
 
-Alles wird mit `qmake` gebaut. **`qmake` ohne Ziel führt das erste Ziel aus**;
-in jedem Makefile dieses Kapitels ist das `help`. Es zeigt, was man an dieser
-Stelle bauen kann, so dass man sich auf jeder Ebene schnell zurechtfindet.
+Alles wird mit `qmake` gebaut. **`qmake` ohne Ziel führt das erste Ziel aus.
+Jedes q9makefile dieses Kapitels hat `help` als erstes Ziel**: Es sagt, was das
+Makefile tut, und zeigt, was man an dieser Stelle bauen kann, so dass man sich
+auf jeder Ebene schnell zurechtfindet.
+
+`start` startet die Distribution im Emulator, direkt am Terminal. Dafür nennt
+das BSP das Ziel in der Variable `INTERACTIVE`; das braucht qmake 0.31, sonst
+würde qmake die Ausgabe mitschneiden. `test` startet eine Kopie der
+Distribution ohne Bediener und prüft sie mit `tests/boot_dist.py` (Prompt und
+ein paar Befehle). Ports ohne Emulator überspringen den Test; `qmake test` in
+`Q9/` prüft so alle Ports, die sich prüfen lassen.
 
 | Ebene | Makefile | Ziele |
 |---|---|---|
-| Port (BSP) | `Q9/<ARCH>/PORTS/<CPU>/<PORT>/q9makefile` | `help` `boot` `min` `media` `dist` `zip` `all` `clean` |
+| Port (BSP) | `Q9/<ARCH>/PORTS/<CPU>/<PORT>/q9makefile` | `help` `boot` `min` `media` `dist` `zip` `all` `start` `test` `clean` |
 | Architektur | `Q9/<ARCH>/q9makefile`, `PORTS/`, `PORTS/<CPU>/` | `help` (zeigt die Ports darunter), `dev`; jedes Ziel der Ports läuft in allen Ports darunter |
 | Zielbaum | `Q9/q9makefile` | `help` (zeigt alle Ports), `sdk`, `release`; jedes Ziel der Ports läuft in allen Ports |
 | Entwicklungssysteme | `DEVTOOLS/q9makefile` | `help`, je Systemordner ein Ziel, Zusatzpakete (`flux`, `drivewire`) |
