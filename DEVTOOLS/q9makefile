@@ -7,12 +7,13 @@
 #              Homebrew libraries the programs were linked with (REQUIRES.txt). Run qmake without
 #              a target for the list of targets.
 # Owner:       afoe / cla
-# Version:     0.1
+# Version:     0.2
 #
 # Edition History:
 #   #  Date        Comments                                                         By
 #   -- ----------  ---------------------------------------------------------------  ---
 #   1  2026-12-17  First version: add-on package flux, install                      cla
+#   2  2026-12-17  QEMU configured with --disable-pvg (macOS 27 SDK)                cla
 #-------------------------------------------------------------------------------------------------
 
 [global]
@@ -24,6 +25,9 @@ Q9_DIST = $(Q9SDK)/../Q9-Dist
 VERSION = dev
 
 PI400 = $(Q9_FLUX)/Q9-Flux-PI400
+# apple-gfx (paravirtualized graphics for macOS guests) is not needed and its API is obsolete
+# in the macOS 27 SDK; QEMU 11.1.1 does not build with it there
+QEMU_OPTIONS = --disable-pvg
 QEMU_BIN = $(PI400)/build/qemu-system-aarch64
 FLUX68K_BIN = $(Q9_FLUX)/Q9-Flux-68k/build/macos/q9.exe
 FLUX_WORK = $(Q9_DIST)/.work/ADDONS/flux
@@ -43,7 +47,7 @@ help:
 	echo "Sources: $(Q9_FLUX)"
 
 flux:
-	sh -c 'test -x "$(QEMU_BIN)" || { git -C "$(Q9_FLUX)" submodule update --init Q9-Flux-PI400/third_party/qemu && cd "$(Q9_FLUX)" && python3 Q9-Flux-Devices/DHF/qemu/setup.py && mkdir -p "$(PI400)/build" && cd "$(PI400)/build" && ../third_party/qemu/configure --target-list=aarch64-softmmu --disable-docs && ninja qemu-system-aarch64; }'
+	sh -c 'test -x "$(QEMU_BIN)" || { git -C "$(Q9_FLUX)" submodule update --init Q9-Flux-PI400/third_party/qemu && cd "$(Q9_FLUX)" && python3 Q9-Flux-Devices/DHF/qemu/setup.py && mkdir -p "$(PI400)/build" && cd "$(PI400)/build" && ../third_party/qemu/configure --target-list=aarch64-softmmu --disable-docs $(QEMU_OPTIONS) && ninja qemu-system-aarch64; }'
 	sh -c '"$(QEMU_BIN)" -device help | grep -q q9-dhf || { echo "$(QEMU_BIN) lacks the device q9-dhf" >&2; exit 1; }'
 	sh -c 'cd "$(Q9_FLUX)/Q9-Flux-68k" && make native'
 	rm -rf "$(FLUX_WORK)" "$(FLUX_OUT)"
