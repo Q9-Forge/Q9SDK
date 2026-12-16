@@ -16,6 +16,8 @@ the QEMU of the add-on package `flux` has (`Q9-Flux/Q9-Flux-PI400`).
 cd $Q9SDK/Q9/ARM64/PORTS/CORTEX-A72/VIRT
 qmake                      # list of targets
 qmake all                  # distribution and ZIP file
+qmake test                 # boot a copy in the emulator and check it
+qmake start                # start it on this terminal (qmake 0.31 or later)
 Q9_FLUX=/path/to/Q9-Flux $Q9SDK/../Q9-Dist/ARM64/VIRT/RUN/run.sh
 ```
 
