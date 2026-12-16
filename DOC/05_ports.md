@@ -52,6 +52,9 @@ Description variables at the top of the `q9makefile`:
 | `PORT_DRIVE` | default drive behind `/dd`, its medium and format |
 | `PORT_MODULES` | kernel, managers, drivers, descriptors (paths in `SRC/`) |
 | `PORT_OPTIONS` | allowed variants, e.g. `DRIVE=dw0` |
+| `PORT_EMULATOR`, `PORT_EMULATOR_ARGS` | emulator that runs the port (`none` for none) and its arguments |
+| `PORT_ADDONS` | add-on packages the port needs, e.g. `flux drivewire` |
+| `PORT_REQUIRES` | third-party programs, e.g. `qemu-system-aarch64 >= 9.0` |
 
 ## Distribution
 
@@ -59,6 +62,7 @@ Description variables at the top of the `q9makefile`:
 Q9-Dist/<ARCH>/<PORT>/
 ├── BOOT/           boot or ROM image (q9boot.elf + firmware, q9rom.bin, flash image)
 ├── MEDIA/MIN/      /dd tree of the MIN layer
+├── RUN/            start scripts for the emulator (run.sh, run.ps1), if the port has one
 ├── README.md       what it is, what is needed, short guide
 ├── INSTALL.md      write the media or the ROM, first start, first commands,
 │                   deriving a port of one's own
@@ -83,6 +87,28 @@ Q9-Dist/<ARCH>/<PORT>/
 4. Where `/dd` is a directory (Pi SD card, DriveWire, host directory) the layers
    are used as they are. Ports with a disk or flash medium (`PC`, `CB030`,
    `XTENSA`) get the target `media`, which writes the unpacked layers into it.
+
+### Emulators and add-on packages
+
+A distribution does not depend on the development system (host). Programs that
+run on the host are separate **add-on packages**, one per host, built by
+`DEVTOOLS/q9makefile` and named after the `DEVTOOLS` folders:
+`q9-<addon>-<host>-<version>.zip`, e.g. `q9-flux-macos_arm64-0.1.zip`.
+
+| Add-on | Content |
+|---|---|
+| `flux` | own emulators: Q9-Flux-68k, QEMU built from the pinned source with the Q9 device models of `Q9-Flux-Devices` |
+| `drivewire` | DriveWire server for ports with a DriveWire drive |
+
+1. A stock QEMU is not shipped; `PORT_REQUIRES` names it and `INSTALL.md` says
+   how to install it (package manager). Only what we build ourselves goes into
+   an add-on.
+2. `RUN/` holds the start scripts. They are text, the same for every host, and
+   look for the emulator in `EMU/` next to the distribution, in
+   `$Q9SDK/DEVTOOLS/<host>/BIN`, then in `PATH`.
+3. On request, `qmake zip HOST=<host>` puts the add-ons of the port into `EMU/`
+   of the ZIP file, named `q9-<arch>-<port>-min-<version>-<host>.zip`. The
+   default ZIP file stays host-independent.
 
 ### Source code
 
@@ -115,7 +141,7 @@ that is `help`, which lists what can be built there.
 | Port (BSP) | `Q9/<ARCH>/PORTS/<CPU>/<PORT>/q9makefile` | `help` `boot` `min` `media` `dist` `zip` `all` `clean` |
 | Architecture | `Q9/<ARCH>/q9makefile` | `help` `ports` (all ports) `dev` `all` `clean` |
 | Target tree | `Q9/q9makefile` | `help` `all` `sdk` `release` |
-| Development systems | `DEVTOOLS/q9makefile` | `help` and one target per system folder |
+| Development systems | `DEVTOOLS/q9makefile` | `help`, one target per system folder, add-on packages (`flux`, `drivewire`) |
 
 Example:
 
@@ -151,5 +177,6 @@ Output: $(Q9_DIST)/ARM64/PI400/
 
 - `ESP32` becomes `XTENSA` in `qmake.conf` (letter `E` stays): separate change.
 - Publishing the ZIP files: release assets or a repository.
+- Which QEMU devices of `Q9-Flux-Devices` each port needs, and so which ports need `flux`.
 - First steps: BSP `PI400` with `boot` and `min`, then `dist`, `DEV`, `SDK`, the
   other ports, `DEVTOOLS`.

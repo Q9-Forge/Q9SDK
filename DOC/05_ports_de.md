@@ -83,6 +83,9 @@ eigenes Dateiformat ist vorerst nicht nötig.
 | `PORT_DRIVE` | Standardlaufwerk hinter `/dd`, sein Medium und Format |
 | `PORT_MODULES` | Kernel, Manager, Treiber, Deskriptoren (Pfade in `SRC/`) |
 | `PORT_OPTIONS` | erlaubte Varianten, z. B. `DRIVE=dw0` |
+| `PORT_EMULATOR`, `PORT_EMULATOR_ARGS` | Emulator, der den Port startet (`none`, wenn es keinen gibt), und seine Argumente |
+| `PORT_ADDONS` | Zusatzpakete, die der Port braucht, z. B. `flux drivewire` |
+| `PORT_REQUIRES` | fremde Programme, z. B. `qemu-system-aarch64 >= 9.0` |
 
 ## 5.4 Die Distribution
 
@@ -93,6 +96,7 @@ Rechner zu betreiben:
 Q9-Dist/<ARCH>/<PORT>/
 ├── BOOT/           Boot- oder ROM-Abbild (q9boot.elf mit Firmware, q9rom.bin, Flash-Abbild)
 ├── MEDIA/MIN/      /dd-Baum der Schicht MIN
+├── RUN/            Startskripte für den Emulator (run.sh, run.ps1), wenn der Port einen hat
 ├── README.md       was das ist, was man braucht, Kurzanleitung
 ├── INSTALL.md      Datenträger schreiben bzw. ROM brennen, erster Start,
 │                   erste Befehle, eigenen Port ableiten
@@ -133,7 +137,44 @@ Regeln:
    `CB030`, `XTENSA`), schreibt das Ziel `media` die entpackten Schichten in
    dessen Abbild.
 
-### 5.4.2 Quellcode
+### 5.4.2 Emulatoren und Zusatzpakete
+
+Eine Distribution hängt nicht vom Entwicklungsrechner (Host) ab. Programme,
+die auf dem Host laufen, kommen in eigene **Zusatzpakete**, je Host eines.
+Sie werden von `DEVTOOLS/q9makefile` gebaut und tragen die Namen der
+`DEVTOOLS`-Ordner: `q9-<zusatz>-<host>-<version>.zip`, zum Beispiel
+`q9-flux-macos_arm64-0.1.zip`.
+
+| Zusatzpaket | Inhalt |
+|---|---|
+| `flux` | eigene Emulatoren: Q9-Flux-68k (Musashi), QEMU aus dem festgelegten Quellstand mit den Q9-Gerätemodellen aus `Q9-Flux-Devices` |
+| `drivewire` | DriveWire-Server für Ports mit DriveWire-Laufwerk |
+
+Regeln:
+
+1. **Ein fertiges QEMU wird nicht mitgeliefert.** Die meisten Ports laufen
+   in einem unveränderten QEMU; `PORT_REQUIRES` nennt es, und `INSTALL.md`
+   sagt, wie man es installiert (Paketverwaltung). In ein Zusatzpaket kommt
+   nur, was wir selbst bauen, etwa ein QEMU mit eigenen Gerätemodellen.
+2. **Startskripte in `RUN/`.** Sie sind Text, für alle Hosts gleich, kennen
+   Emulator und Parameter des Ports und suchen den Emulator zuerst in `EMU/`
+   neben der Distribution, dann in `$Q9SDK/DEVTOOLS/<host>/BIN`, zuletzt im
+   `PATH`.
+3. **Alles in einer Datei auf Wunsch.** `qmake zip HOST=<host>` legt die
+   Zusatzpakete des Ports unter `EMU/` mit in die ZIP-Datei; ihr Name endet
+   dann auf den Host: `q9-<arch>-<port>-min-<version>-<host>.zip`. Die
+   gewöhnliche ZIP-Datei bleibt hostunabhängig.
+
+| Port | Emulator | Lieferung |
+|---|---|---|
+| `68K/CB030` | Q9-Flux-68k | Zusatzpaket `flux` |
+| `ARM64/PI400` | QEMU `raspi4b` (mit Q9 noch nicht erprobt) | fremd (`PORT_REQUIRES`), Startskript |
+| `ARM64/VIRT` | QEMU `virt`, mit Q9-Geräten aus `flux` | fremd oder Zusatzpaket `flux`, Startskript |
+| `RV64/VIRT` | QEMU `virt` | fremd, Startskript |
+| `X86/PC` | QEMU `pc` | fremd, Startskript |
+| `XTENSA/ESP32` | QEMU in der Fassung für ESP32 | fremd, Startskript |
+
+### 5.4.3 Quellcode
 
 Eine Distribution enthält keine eigenen Quellen; der Quellcode ist die
 Schicht `SDK`. Wer ihn haben will, hat zwei Wege:
@@ -179,7 +220,7 @@ Stelle bauen kann, so dass man sich auf jeder Ebene schnell zurechtfindet.
 | Port (BSP) | `Q9/<ARCH>/PORTS/<CPU>/<PORT>/q9makefile` | `help` `boot` `min` `media` `dist` `zip` `all` `clean` |
 | Architektur | `Q9/<ARCH>/q9makefile` | `help` `ports` (alle Ports der Architektur) `dev` `all` `clean` |
 | Zielbaum | `Q9/q9makefile` | `help` `all` `sdk` `release` |
-| Entwicklungssysteme | `DEVTOOLS/q9makefile` | `help` und je Systemordner ein Ziel |
+| Entwicklungssysteme | `DEVTOOLS/q9makefile` | `help`, je Systemordner ein Ziel, Zusatzpakete (`flux`, `drivewire`) |
 
 Die oberen Ebenen rufen die unteren über `SUBDIRS` auf und bauen nichts
 selbst. Die Makefiles der BSP rufen die vorhandenen Bauwerkzeuge auf
@@ -227,6 +268,7 @@ Prozessortyp von `RV64/VIRT` ist der Befehlssatz, für den übersetzt wird.
 - Umbenennung `ESP32` → `XTENSA` in `qmake.conf` (der Buchstabe `E` bleibt);
   eigene Änderung im SDK und in der Vorlage in Q9-QCC.
 - Auslieferung der ZIP-Dateien: als Release-Dateien oder als Repo.
+- Welche Gerätemodelle aus `Q9-Flux-Devices` jeder Port braucht und welche Ports damit `flux` brauchen.
 - Weitere Rechner: zweiter x86-Mini-PC, RV32-Board, Atari-Modell.
 - Erste Schritte: BSP `PI400` mit `boot` und `min`, danach `dist`, `DEV`,
   `SDK`, die übrigen Ports und `DEVTOOLS`.
