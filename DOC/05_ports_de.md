@@ -273,7 +273,8 @@ Prozessortyp von `RV64/VIRT` ist der Befehlssatz, für den übersetzt wird.
   Emulator-Beschreibung einer Distribution (`RUN/`) liest und den passenden
   Emulator startet, überall mit denselben Optionen (Speicher, Konsole,
   Datenträger nur lesen, Debugger). Die Skripte in `RUN/` rufen dann nur noch
-  dieses Werkzeug auf.
+  dieses Werkzeug auf. Ohne Parameter zeigt es, welche Emulatoren installiert
+  sind und welche Ports sie starten können.
 - Weitere Rechner: zweiter x86-Mini-PC, RV32-Board, Atari-Modell.
 - Erste Schritte: BSP `PI400` mit `boot` und `min`, danach `dist`, `DEV`,
   `SDK`, die übrigen Ports und `DEVTOOLS`.

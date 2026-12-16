@@ -181,6 +181,7 @@ Output: $(Q9_DIST)/ARM64/PI400/
 - One launcher for all emulators (planned): a host tool that reads the emulator
   description of a distribution (`RUN/`) and starts the right emulator with the same
   options everywhere (memory, console, read-only media, debugger). The scripts in
-  `RUN/` then only call it.
+  `RUN/` then only call it. Without arguments it lists the emulators it finds
+  installed and the ports they run.
 - First steps: BSP `PI400` with `boot` and `min`, then `dist`, `DEV`, `SDK`, the
   other ports, `DEVTOOLS`.
