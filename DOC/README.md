@@ -11,3 +11,4 @@ version and a detailed German one (`_de`).
 | 3 Building (qmake) | [03_building_qmake.md](03_building_qmake.md) | [03_building_qmake_de.md](03_building_qmake_de.md) |
 | 4 Interfaces kernel – I/O manager – file managers | to follow (draft in `Q9-OS/ioman/docs`) | folgt |
 | 5 Ports, BSP and distributions | [05_ports.md](05_ports.md) | [05_ports_de.md](05_ports_de.md) |
+| 6 Hardware abstraction (HAL) | [06_hal.md](06_hal.md) | [06_hal_de.md](06_hal_de.md) |
