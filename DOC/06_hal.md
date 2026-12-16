@@ -33,35 +33,44 @@ program → file manager (SCF, RBF …) → universal driver per class      (Q9-
 
 Q9-Boot uses the same HAL to load the kernel and run its own console.
 
-## Device classes (first draft)
+## Device classes
 
-| Class | Functions | Q9-OS side |
-|---|---|---|
-| `console` | `put`, `get`, `status`, `config` | SCF driver `q9con` |
-| `block` | `info`, `read`, `write`, `flush` | RBF driver `q9blk` |
-| `timer` | `start`, `ack`, `count` | kernel tick |
-| `rtc` | `get`, `set` | kernel clock |
-| `video` | `info`, `mode`, `flush` | screen driver / WinMan |
-| `input` | `read` (key, mouse event) | keyboard/mouse |
-| `sound` | `info`, `play`, `stop` | sound manager |
-| `net` | `info`, `send`, `recv` | later |
-| `hostfs` | as DHF today | DHF manager (emulators) |
-| `nvram` | `read`, `write` | Q9-Boot setup |
+Every class is optional except `console` 0, which always exists so that output
+can always be seen.
+
+| No. | Class | Devices | Q9-OS driver |
+|---|---|---|---|
+| 1 | `console` | serial port or console on the framebuffer | `q9con` (SCF) |
+| 2 | `block` | block devices for RBF and similar file managers (CF, IDE, SD, flash) | `q9blk` (RBF) |
+| 3 | `file` | file devices that manage files themselves (DHF, DriveWire DWIO …) | `q9file` |
+| 4 | `clock` | real-time clock and timer | kernel |
+| 5 | `nvram` | non-volatile settings | `q9nv` |
+| 6 | `net` | Ethernet, WLAN | `q9net` |
 
 ## Call interface
 
-- **Discovery:** Q9-Boot builds a HAL table (id `Q9HL`, version, board, device list
-  with class, number, name, capabilities, interrupt, function table, state) and
-  passes its address in the boot information. Descriptors name class and number only.
-- **Convention:** the C calling convention of the CPU family; first argument is the
-  device state; result is a `Q9_ERR_*` code.
-- **Rules:** functions are short and never block; interrupts belong to the kernel
-  (the HAL names vector and level, the kernel calls `status`/`ack`); no memory of
-  its own; re-entrant per device; versioned tables (new functions at the end).
-- **Placement:** on boards with slow ROM Q9-Boot copies the HAL to RAM.
-- **Costs** of the firmware way: one extra call per access (whole sectors, buffered
-  console output), no DMA or queues in the first version, firmware and system must
-  match (version check), a HAL fault hits the whole system (keep it small, host tests).
+- **Five functions per device**, the same in every class: `info`, `read`, `write`,
+  `getstat`, `setstat` (status codes per class, after the Q9 `QSS_*` calls).
+  Form: `int fn(void *state, uint32_t code, void *buffer, uint32_t *count)`;
+  result `Q9_ERR_*`.
+- **Fixed QBOOT table**: the system needs only its base address (boot information).
+  All references are 32-bit offsets from the base, so the layout is the same on
+  32- and 64-bit CPUs and the block (table, code, states) can be moved. Header:
+  id `Q9HL`, version, device count, block size, board name, device list. Device
+  entry (32 bytes): class, number, capabilities, name (8), interrupt vector and
+  level, offsets of function table and state. Native byte order.
+- **Rules:** short and non-blocking; interrupts belong to the kernel (it asks with
+  `getstat`, acknowledges with `setstat`); no global data; re-entrant per device;
+  versioned; position-independent code.
+- **Placement:** on boards with slow ROM Q9-Boot copies the block to RAM.
+- **Costs** of the firmware way: one extra call per access, no DMA or queues in the
+  first version, firmware and system must match, a HAL fault hits the whole system.
+
+## Drivers and descriptors
+
+A driver per class and a descriptor per device of the table (`term` = console 0,
+`dd` = block 0, `h0` = file device 0 …), so the system starts on a new board
+without writing a driver. Descriptors name class and number only.
 
 ## Virtual interface of the emulators (open)
 
@@ -73,12 +82,12 @@ Q9-Boot uses the same HAL to load the kernel and run its own console.
 | timer, clock | not in virtio (Goldfish or architecture timers) | own classes |
 | maintenance | external, stable specification | our own |
 
-Mixed forms are possible (virtio for console and block, Q9-VDEV for `hostfs`, Q9-Frame).
+Mixed forms are possible (virtio for console and block, Q9-VDEV for `file` (DHF) and the framebuffer console).
 
 ## Ports
 
 BSPs (chapter 5) gain `PORT_HAL` (backends with addresses, e.g.
-`console=mc68681:0xFFFFF000 block=cf_ide:0xFFFFE000`); `boot` builds Q9-Boot with them.
+`console=mc68681:0xFFFFF000 block=cf_ide:0xFFFFE000 clock=mc68681`); `boot` builds Q9-Boot with them.
 
 ## Existing parts
 
@@ -89,6 +98,7 @@ Q9-OS chip drivers (knowledge for backends) and virtual drivers `tkvirt`, `rtvir
 
 ## Open
 
-Variant A, B or mixed; classes and functions; exact HAL table and boot
-information; first test on a `virt` machine with `q9con`/`q9blk`, then CB030
-backends for DUART and CompactFlash.
+Variant A, B or mixed; status codes and capability bits per class; descriptors
+generated by the BSP or by the kernel from the table; how the base address is
+passed; first test on a `virt` machine (console, block, clock), then CB030
+backends for DUART and CompactFlash; check the CB030 memory map on the board.

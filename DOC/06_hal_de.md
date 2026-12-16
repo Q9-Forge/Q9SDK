@@ -28,9 +28,9 @@ Den Unterschied zwischen den Rechnern trägt allein die **HAL** in der Firmware
 
 | Begriff | Bedeutung |
 |---|---|
-| **Geräteklasse** | eine Art von Gerät mit festen Funktionen, z. B. Konsole, Blockgerät, Takt (6.4) |
+| **Geräteklasse** | eine Art von Gerät mit denselben fünf Funktionen, z. B. Konsole, Blockgerät, Uhr (6.4) |
 | **Gerät** | ein vorhandenes Exemplar einer Klasse, z. B. „Konsole 0 = DUART Kanal A“ |
-| **HAL** | Hardware Abstraction Layer: Teil der Firmware (Q9-Boot), der die Geräte des Boards über eine feste **Aufrufschnittstelle** bereitstellt (6.5) |
+| **HAL** | Hardware Abstraction Layer: Teil der Firmware (Q9-Boot), der die Geräte des Boards über eine feste Tabelle und **Aufrufschnittstelle** bereitstellt (6.5) |
 | **Backend** | der Teil der HAL, der eine Klasse für einen bestimmten Baustein umsetzt, z. B. `console/mc68681`, `block/cf_ide`, `console/virtio` |
 | **universeller Treiber** | Q9-OS-Treiber einer Klasse; ruft nur die HAL auf und kennt keinen Baustein |
 | **virtuelles Gerät** | Gerät eines Emulators (Q9-Flux, QEMU), das es nur als Modell gibt (6.7) |
@@ -58,94 +58,153 @@ und seine Konsole zu betreiben; der Code ist also einmal vorhanden.
 
 ## 6.4 Geräteklassen
 
-Erste Fassung; jede Klasse hat wenige Funktionen, die für Booten und Betrieb
-reichen. Weitere Funktionen kommen über Versionen dazu (6.5.3, Regel 5).
+Q9-Boot kennt sechs Klassen. **Jede Klasse ist optional, außer `console` 0:**
+Die erste Konsole gibt es immer, damit Ausgaben von Q9-Boot und System stets
+zu sehen sind.
 
-| Klasse | Funktionen | Q9-OS-Seite | erste Backends |
+| Nr. | Klasse | Geräte | Q9-OS-Seite |
 |---|---|---|---|
-| `console` | `put`, `get`, `status` (Zeichen da / Platz frei), `config` (Baudrate, Handshake) | SCF-Treiber `q9con` | mc68681, 16550, pl011, esp32-uart, virtio-console |
-| `block` | `info` (Sektorgröße, Anzahl), `read`, `write`, `flush` | RBF-Treiber `q9blk` | cf_ide (CB030), ata, sd, virtio-blk |
-| `timer` | `start` (Periode), `ack`, `count` | Taktgeber des Kernels | 68681-Timer, PIT, generic timer, virtio (keiner, s. 6.7) |
-| `rtc` | `get`, `set` | Uhr des Kernels | ds1302, pc-cmos, rtvirt |
-| `video` | `info` (Format, Adresse, Größe), `mode`, `flush` (Bereich) | Bildschirmtreiber / WinMan | Q9-Frame, bcm, virtio-gpu |
-| `input` | `read` (Ereignis: Taste, Maus) | Tastatur/Maus | ps2, usb-hid, virtio-input |
-| `sound` | `info`, `play` (Puffer), `stop` | Ton-Manager | hda, pi400, Q9-Flux-Ton |
-| `net` | `info` (MAC), `send`, `recv` | Netz-Manager | später |
-| `hostfs` | wie DHF heute (Datei öffnen, lesen, schreiben …) | DHF-Manager | nur Emulator |
-| `nvram` | `read`, `write` (Einstellungen) | Setup von Q9-Boot | i2c-eeprom, Datei im Flash |
+| 1 | `console` | serielle Schnittstelle oder Konsole auf dem Framebuffer | SCF-Treiber `q9con` |
+| 2 | `block` | Blockgeräte für RBF und ähnliche Dateimanager: CompactFlash, IDE/ATA, SD, Flash | RBF-Treiber `q9blk` |
+| 3 | `file` | Dateigeräte, die selbst Dateien verwalten: DHF (Host-Dateisystem), DriveWire (DWIO) und ähnliche | Dateimanager-Treiber `q9file` |
+| 4 | `clock` | Echtzeituhr und Timer | Uhr und Takt des Kernels |
+| 5 | `nvram` | nichtflüchtige Einstellungen (I²C-EEPROM, Bereich im Flash) | `q9nv`, Setup von Q9-Boot |
+| 6 | `net` | Netzwerk: Ethernet, WLAN | Netz-Treiber `q9net` |
+
+Bildschirm, Eingabe und Ton sind vorerst keine eigenen Klassen: Der
+Framebuffer erscheint als Konsole; Grafik und Ton bleiben eigene Q9-Treiber,
+bis wir sie in die HAL aufnehmen.
 
 ## 6.5 Die HAL-Aufrufschnittstelle
 
-### 6.5.1 Auffinden
+### 6.5.1 Funktionen eines Geräts
 
-Q9-Boot legt im Speicher eine **HAL-Tabelle** an und übergibt ihre Adresse dem
-Kernel in den Boot-Informationen (wie heute Speicher und Bootgerät). Sie
-beginnt mit einer Kennung, der Version und der Liste der Geräte:
+**Jedes Gerät hat dieselben fünf Funktionen**, gleich in welcher Klasse:
 
-| Feld | Inhalt |
+| Funktion | Aufgabe |
 |---|---|
-| Kennung, Version | z. B. `Q9HL`, 1 |
-| Board | Name des Ports (`CB030`), Prozessor |
-| Geräteliste | je Gerät: Klasse, Nummer, Name (`term`, `c0`), Fähigkeiten, Interrupt (Vektor, Ebene), Zeiger auf die Funktionstabelle und den Gerätezustand |
+| `info` | Angaben zum Gerät lesen: Klasse, Name, Fähigkeiten, Größen (Sektorgröße und -anzahl, MAC-Adresse …) |
+| `read` | Daten lesen: Zeichen (`console`), Sektoren (`block`), Dateidaten (`file`), Uhrzeit (`clock`), Einstellungen (`nvram`), Paket (`net`) |
+| `write` | Daten schreiben, entsprechend |
+| `getstat` | Zustand abfragen, nach Code: Zeichen da, Platz frei, Medium gewechselt, Interruptstatus … |
+| `setstat` | Zustand setzen, nach Code: Baudrate, Timer starten, Interrupt quittieren, Datei öffnen (`file`) … |
 
-Die Deskriptoren von Q9-OS nennen nur noch Klasse und Nummer
-(„Konsole 0“), keine Adressen mehr; die stehen in der HAL.
+`getstat` und `setstat` folgen dem Vorbild der Q9-Statusaufrufe (`QSS_*`);
+die Codes je Klasse werden in einer Tabelle festgelegt (6.10).
 
-### 6.5.2 Aufrufkonvention
+### 6.5.2 Die feste QBOOT-Tabelle
+
+Q9-Boot legt eine **Tabelle mit festem Aufbau** an. Das System braucht nur
+ihre **Basisadresse**; sie kommt in den Boot-Informationen mit (wie heute
+Speicher und Bootgerät). Damit derselbe Aufbau auf jeder CPU gilt, stehen in
+der Tabelle **keine Zeiger, sondern Abstände zur Basisadresse** (32 Bit). So
+ist das Format auf 32- und 64-Bit-CPUs gleich, und Q9-Boot kann Tabelle, Code
+und Gerätezustände als einen Block verschieben (6.5.5). Zahlen stehen in der
+Bytefolge der CPU.
+
+Kopf:
+
+| Abstand | Größe | Feld |
+|---|---|---|
+| 0 | 4 | Kennung `Q9HL` |
+| 4 | 2 | Version der Tabelle |
+| 6 | 2 | Anzahl der Geräte |
+| 8 | 4 | Größe des ganzen Blocks (Tabelle, Code, Zustände) |
+| 12 | 4 | Abstand des Board-Namens (z. B. `CB030`) |
+| 16 | 4 | Abstand der Geräteliste |
+
+Ein Eintrag der Geräteliste (32 Byte):
+
+| Abstand | Größe | Feld |
+|---|---|---|
+| 0 | 1 | Klasse (6.4) |
+| 1 | 1 | Nummer innerhalb der Klasse (`console` 0, 1 …) |
+| 2 | 2 | Fähigkeiten (Bits je Klasse, z. B. „kann schreiben“, „hat Interrupt“) |
+| 4 | 8 | Name, z. B. `term`, `c0`, `dd` |
+| 12 | 2 | Interrupt-Vektor (0 = keiner) |
+| 14 | 2 | Interrupt-Ebene |
+| 16 | 4 | Abstand der Funktionstabelle des Geräts |
+| 20 | 4 | Abstand des Gerätezustands |
+| 24 | 8 | frei für spätere Versionen |
+
+Die Funktionstabelle eines Geräts enthält fünf Abstände in der Reihenfolge
+`info`, `read`, `write`, `getstat`, `setstat`. Spätere Versionen hängen
+weitere hinten an.
+
+### 6.5.3 Aufrufkonvention
 
 Je Prozessorfamilie gilt die normale C-Aufrufkonvention von QCC bzw. des
 Port-Compilers (68k: Argumente auf dem Stack, Ergebnis in `d0`; ARM64 und RV64:
-Register nach ABI). Erster Parameter ist immer der Gerätezustand. Ergebnis ist
-ein Q9-Fehlercode (`Q9_ERR_*`), 0 bei Erfolg.
+Register nach ABI). Alle fünf Funktionen haben dieselbe Form:
 
-### 6.5.3 Regeln für HAL-Funktionen
+```c
+int fn(void *state, uint32_t code, void *buffer, uint32_t *count);
+```
+
+`state` ist der Gerätezustand, `code` der Statuscode (`getstat`, `setstat`)
+oder die Position (Sektor bei `block`, sonst 0), `buffer` und `count` Puffer und
+Länge (bei Rückkehr die übertragene Länge). Ergebnis ist ein Q9-Fehlercode
+(`Q9_ERR_*`), 0 bei Erfolg.
+
+### 6.5.4 Regeln für HAL-Funktionen
 
 Weil die HAL im laufenden System aufgerufen wird, gelten feste Regeln:
 
 1. **Kurz und nicht blockierend.** Eine Funktion wartet nie auf ein Ereignis;
-   `get` ohne Zeichen meldet „nichts da“, `read` eines Blockgeräts darf nur so
+   `read` ohne Zeichen meldet „nichts da“, `read` eines Blockgeräts darf nur so
    lange dauern wie der Baustein selbst braucht.
 2. **Interrupts gehören dem Kernel.** Die HAL installiert im laufenden System
    keine Vektoren. Sie nennt für jedes Gerät Vektor und Ebene; der Kernel
-   ruft im Interrupt `status`/`ack` des Geräts und weckt den wartenden Prozess.
-3. **Kein eigener Speicher.** Den Gerätezustand legt Q9-Boot an und übergibt
-   ihn; die HAL hat keine globalen Variablen außer der Tabelle.
+   fragt im Interrupt über `getstat` nach, quittiert über `setstat` und weckt
+   den wartenden Prozess.
+3. **Kein eigener Speicher.** Die HAL hat keine globalen Variablen; jedes
+   Gerät hat seinen Zustand im Block der Tabelle.
 4. **Wiedereintrittsfähig je Gerät.** Zwei Geräte dürfen gleichzeitig aufgerufen
    werden, ein Gerät nur einmal zur Zeit (das sichert der Treiber).
-5. **Versioniert.** Neue Funktionen kommen hinten an die Tabelle; ein Treiber
+5. **Versioniert.** Neue Funktionen und Felder kommen hinten an; ein Treiber
    prüft die Version und lässt fehlende Funktionen weg.
+6. **Lageunabhängig.** Weil der Block verschoben werden darf, ist der Code der
+   HAL lageunabhängig und findet seine Daten nur über `state`.
 
-### 6.5.4 Wo die HAL im Speicher liegt
+### 6.5.5 Wo die HAL im Speicher liegt
 
 Auf Boards mit langsamem ROM (CB030: EEPROM mit Wartezyklen) kopiert Q9-Boot
-die HAL beim Start ins RAM und gibt diese Kopie weiter; das macht die Aufrufe
-so schnell wie Q9-Code. Der Kernel schützt den Bereich wie ein Modul.
+den Block beim Start ins RAM und übergibt die neue Basisadresse; das macht die
+Aufrufe so schnell wie Q9-Code. Der Kernel schützt den Bereich wie ein Modul.
 
-### 6.5.5 Folgen dieses Wegs
+### 6.5.6 Folgen dieses Wegs
 
 Die HAL in der Firmware ist gewollt einfach für neue Boards, hat aber Kosten,
 die die Regeln oben klein halten:
 
 | Folge | Was dagegen hilft |
 |---|---|
-| Ein zusätzlicher Funktionsaufruf je Zugriff | Blockgeräte übertragen ganze Sektoren, Konsolen mehrere Zeichen (`put` mit Puffer); Schätzung für den 68030 mit 25 MHz: Größenordnung 1–2 µs je Aufruf |
-| Langsames ROM | Kopie im RAM (6.5.4) |
-| Kein DMA, keine Warteschlangen in der ersten Fassung | spätere Version der Klasse mit `submit`/`complete` |
+| Ein zusätzlicher Funktionsaufruf je Zugriff | Blockgeräte übertragen ganze Sektoren, Konsolen mehrere Zeichen; Schätzung für den 68030 mit 25 MHz: Größenordnung 1–2 µs je Aufruf |
+| Langsames ROM | Kopie im RAM (6.5.5) |
+| Kein DMA, keine Warteschlangen in der ersten Fassung | später über `setstat`-Codes für Aufträge |
 | Firmware und System müssen zusammenpassen | Version in der Tabelle, Prüfung beim Start; die Distribution liefert beides aus einem Stand |
 | Ein Fehler in der HAL trifft das ganze System | HAL klein halten, je Backend Host-Tests wie heute in Q9-Boot |
 
-## 6.6 Universelle Treiber in Q9-OS
+## 6.6 Universelle Treiber und Deskriptoren in Q9-OS
 
-Je Klasse ein Treiber, als normales Q9-Modul mit dem Manager der Klasse:
+**Zu jeder Klasse gibt es in Q9-OS einen Treiber, und zu jedem Gerät der
+Tabelle einen Deskriptor.** So startet das System auf einem neuen Board, ohne
+dass jemand einen Treiber schreibt:
 
-- `q9con` (SCF): ersetzt `sc68681`, `sc16550`, `scpl011`, `scesp32` …
-- `q9blk` (RBF): ersetzt `qata`, `ata`, `sd` …
-- Takt und Uhr: Kernel-Teil, statt `tkvirt`/`rtvirt` und Board-Code
+| Klasse | Treiber | Deskriptoren, Beispiel |
+|---|---|---|
+| `console` | `q9con` (SCF) | `term` = Konsole 0, `t1` = Konsole 1 |
+| `block` | `q9blk` (RBF) | `dd`/`c0` = Blockgerät 0 |
+| `file` | `q9file` (zum Dateimanager des Geräts) | `h0` = Dateigerät 0 |
+| `clock` | Teil des Kernels | – |
+| `nvram` | `q9nv` | `nv0` |
+| `net` | `q9net` | `eth0` |
 
-Die heutigen Chip-Treiber bleiben, bis das Backend ihres Bausteins in Q9-Boot
-läuft; dann wird ihr Code zum Backend umgebaut (er kennt den Baustein schon).
-Ein Port kann für einzelne Geräte weiterhin einen eigenen Treiber nehmen, etwa
-wenn ein Baustein DMA braucht.
+Ein Deskriptor nennt nur Klasse und Nummer, keine Adressen; die stehen in der
+Tabelle. Die heutigen Chip-Treiber (`sc68681`, `sc16550`, `qata` …) bleiben,
+bis das Backend ihres Bausteins in Q9-Boot läuft; ihr Code wird dann zum
+Backend. Ein Port kann für einzelne Geräte weiterhin einen eigenen Treiber
+nehmen, etwa wenn ein Baustein DMA braucht.
 
 ## 6.7 Die virtuelle Schnittstelle der Emulatoren
 
@@ -176,7 +235,7 @@ Eine eigene, einfache Registerbeschreibung je Klasse, nach dem Vorbild von DHF
 | Nutzen außerhalb Q9 | andere Systeme laufen auf denselben Geräten | nur Q9 |
 
 Mischformen sind möglich, etwa virtio für Konsole und Block, Q9-VDEV für
-`hostfs` und Q9-Frame, wo virtio nichts Passendes hat.
+die Klasse `file` (DHF) und die Framebuffer-Konsole (Q9-Frame), wo virtio nichts Passendes hat.
 
 ## 6.8 Was ein Port dazu liefert
 
@@ -184,7 +243,7 @@ Das BSP (Kapitel 5) beschreibt zusätzlich die HAL des Boards:
 
 | Variable | Inhalt |
 |---|---|
-| `PORT_HAL` | die Backends, z. B. `console=mc68681:0xFFFFF000 block=cf_ide:0xFFFFE000 timer=mc68681` |
+| `PORT_HAL` | die Backends, z. B. `console=mc68681:0xFFFFF000 block=cf_ide:0xFFFFE000 clock=mc68681` |
 | `PORT_BOOT` | Q9-Boot mit dieser HAL, statt eines fremden ROM-Abbilds |
 
 Die Adressen im Beispiel sind die des CB030: DUART bei `$FFFFF000` (Ebene 3), CompactFlash bei `$FFFFE000`.
@@ -205,11 +264,14 @@ Schicht MIN enthält die universellen Treiber.
 
 ## 6.10 Offene Entscheidungen und nächste Schritte
 
-1. Variante A, B oder gemischt (6.7).
-2. Liste und Funktionen der Klassen (6.4), vor allem `console`, `block`,
-   `timer` als erste.
-3. Feldgenaue Beschreibung der HAL-Tabelle und der Boot-Informationen (6.5.1).
-4. Erster Prüfstein: eine `virt`-Maschine mit Q9-Boot, HAL-Backends für die
-   gewählte Variante und `q9con`/`q9blk`; danach CB030 mit Backends für DUART
-   und CompactFlash.
-5. Prüfen der CB030-Speicherkarte am echten Board.
+1. Variante A, B oder gemischt für die Emulatoren (6.7).
+2. Die Statuscodes für `getstat`/`setstat` je Klasse und die Bits der
+   Fähigkeiten.
+3. Wie die Deskriptoren entstehen: vom BSP beim Bau aus `PORT_HAL` erzeugt
+   oder vom Kernel beim Start aus der Tabelle.
+4. Wo die Basisadresse übergeben wird (Boot-Informationen, festes Register
+   beim Sprung in den Kernel).
+5. Erster Prüfstein: eine `virt`-Maschine mit Q9-Boot, HAL-Backends für
+   `console`, `block` und `clock` sowie `q9con`/`q9blk`; danach CB030 mit
+   Backends für DUART und CompactFlash.
+6. Prüfen der CB030-Speicherkarte am echten Board.
