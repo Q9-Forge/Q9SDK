@@ -226,7 +226,7 @@ ein paar Befehle). Ports ohne Emulator überspringen den Test; `qmake test` in
 | Ebene | Makefile | Ziele |
 |---|---|---|
 | Port (BSP) | `Q9/<ARCH>/PORTS/<CPU>/<PORT>/q9makefile` | `help` `boot` `min` `media` `dist` `zip` `all` `start` `test` `clean` |
-| Architektur | `Q9/<ARCH>/q9makefile`, `PORTS/`, `PORTS/<CPU>/` | `help` (zeigt die Ports darunter), `dev`; jedes Ziel der Ports läuft in allen Ports darunter |
+| Architektur | `Q9/<ARCH>/q9makefile`, `PORTS/`, `PORTS/<CPU>/` | `help` (zeigt die Ports darunter), `dev` (Schicht DEV, in `Q9/<ARCH>/q9makefile`; `all` und `test` schließen sie ein); jedes Ziel der Ports läuft in allen Ports darunter |
 | Zielbaum | `Q9/q9makefile` | `help` (zeigt alle Ports), `sdk`, `release`; jedes Ziel der Ports läuft in allen Ports |
 | Entwicklungssysteme | `DEVTOOLS/q9makefile` | `help`, je Systemordner ein Ziel, Zusatzpakete (`flux`, `drivewire`) |
 
