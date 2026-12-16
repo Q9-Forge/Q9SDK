@@ -156,6 +156,24 @@ workstations follow from the blocks. Teensy 4.1 (Cortex-M7) is left out until an
 | ⬜ | `TGT-9` Workstation setup: Espressif toolchain, Espressif QEMU (`-M esp32`; Homebrew QEMU has none), `esptool`, `riscv64-elf-gcc`, DriveWire server; checked by `q9doctor.sh`, installed by `q9setup.sh` | afoe |  |
 | ⬜ | `TGT-10` RV32 kernel port: 32-bit kernel family (`kernel_common` like x86 and ESP32), CPU adapter after the RV64 port, QEMU `virt` (`qemu-system-riscv32`) | afoe |  |
 | ⬜ | `TGT-11` Q9-Tools for RV32 with GCC and with QCC (`AGV`/`AQV`) as a cross-check of the QCC RV32 back end | afoe |  |
+| ⬜ | `TGT-12` One tool chain: clang and `ld.lld` (one LLVM serves ARM, AArch64, RISC-V 32/64, x86) for every port except 68K (QCC) and the classic ESP32 (Xtensa: Espressif GCC, no Xtensa in LLVM); goal set on 2026-12-16 | afoe |  |
+| ⬜ | `TGT-13` ARM32 (Pi Zero) to clang: clang lacks GCC's `-msingle-pic-base -mpic-register=r9`; the module format moves from the r9 GOT (`R_ARM_GOT_BREL`) to RWPI (`-frwpi`, r9 static base, `R_ARM_SBREL32`) in `pack_module.py` and the program packers; own `__aeabi_*` division helpers instead of `-lgcc`; llvm-objcopy/nm/size; test in QEMU `raspi0` and on a Pi Zero; agree with Boisy. Until then the SDK BSP `ARM32/PIZERO` waits | Boisy, afoe |  |
+| ⬜ | `TGT-14` RV64 to clang (`--target=riscv64`, `ld.lld` already used); then `riscv64-elf-gcc` is no longer needed | afoe |  |
+
+## Distributions (DOC/05_ports.md)
+
+| ✓ | Task | Who | PR |
+|:-:|---|---|---|
+| ✅ | Chapter 5: ports, BSP, distributions, layers MIN/DEV/SDK, output in `Q9_DIST` | afoe | Q9SDK #69 |
+| ✅ | BSPs `ARM64/PI400`, `ARM64/VIRT`, levels above the ports, `start`/`test` (qmake 0.31 `INTERACTIVE`) | afoe | Q9SDK #70–#73, Q9-QCC #109 |
+| ✅ | BSPs `RV64/VIRT`, `X86/PC` (first with `media`), `XTENSA/ESP32` | afoe | Q9SDK #74, #75, Q9-OS #112 |
+| ⬜ | Layer `DEV` (compiler, libraries, headers): ARM64 first, then 68K | afoe |  |
+| ⬜ | Layer `SDK` (sources) | afoe |  |
+| ⬜ | `DEVTOOLS/q9makefile` with the add-on packages `flux` and `drivewire` | afoe |  |
+| ⬜ | `q9emu`: one launcher for all emulators; lists the installed emulators without arguments | afoe |  |
+| ⬜ | BSP `68K/CB030`: own start-up code (Q9-Boot) instead of the Microware ROM; needs Q9-OS issue #111 (q9sh 68k build) | afoe |  |
+| ⬜ | BSP `ARM32/PIZERO` after `TGT-13`; TinyUSB fetched like ARM64 | afoe, Boisy | Q9-OS #113 |
+| ⬜ | Planned ports: `68K/68EN360/VINCULUM`, `68K/68000/TINY68K`, RV32 board, `X86/N100/RJ44` | afoe |  |
 
 ## Object inspection and libraries (all architectures)
 

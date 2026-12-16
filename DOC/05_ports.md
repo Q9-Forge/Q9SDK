@@ -163,6 +163,12 @@ Port ARM64/CORTEX-A72/PI400 (board)
 Output: $(Q9_DIST)/ARM64/PI400/
 ```
 
+## Tool chains
+
+Goal (`TGT-12` in `WORKPLAN.md`): clang and `ld.lld` for every port except 68K (QCC) and
+the classic ESP32 (Espressif GCC, no Xtensa in LLVM). Today RV64 and the Pi Zero still use
+GNU GCC; the Pi Zero BSP waits for the move of its module format to clang (`TGT-13`).
+
 ## Ports
 
 | ARCH | CPU type | Port | Kind | Layers | Status |
@@ -174,7 +180,7 @@ Output: $(Q9_DIST)/ARM64/PI400/
 | `X86` | `N100` | `RJ44` | board (UEFI mini PC, serial console) | MIN | planned |
 | `ARM64` | `CORTEX-A72` | `PI400` | board | MIN, DEV | BSP (not tested on hardware) |
 | `ARM64` | `CORTEX-A72` | `VIRT` | emulator | MIN, DEV | BSP, tested in QEMU |
-| `ARM32` | `ARM1176JZF-S` | `PIZERO` | board | MIN | kernel port exists |
+| `ARM32` | `ARM1176JZF-S` | `PIZERO` | board | MIN | kernel port exists; BSP waits for `TGT-13` |
 | `RV64` | `RV64IMA` | `VIRT` | emulator | MIN | BSP, tested in QEMU |
 | `RV32` | ? | ? | board (e.g. ESP32-C6, board with 7" display) | MIN | planned |
 | `XTENSA` | `LX6` | `ESP32` | board (also Espressif QEMU) | MIN | BSP, tested in QEMU |
