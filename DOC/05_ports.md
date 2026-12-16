@@ -25,7 +25,7 @@ machine has in QEMU and Q9-Flux.
 Q9SDK/Q9/<ARCH>/PORTS/<CPU type>/<PORT>/
     q9makefile          description, references, targets
     README.md, README_de.md
-    DIST/               texts for the distribution (README, INSTALL)
+    DOC/                texts for the distribution (README, INSTALL)
 ```
 
 Rules:
@@ -36,7 +36,9 @@ Rules:
    well, e.g. under `SRC/Q9-OS/kernel/ports/<arch>/`.
 2. Folder names are upper case like all SDK folders. CPU types use the real core
    name; ports name the machine without vendor names.
-3. One port per machine. Variants of the same machine (another boot drive such as
+3. No folder of a BSP is named like a target, in any case: on case-insensitive
+   file systems qmake takes a folder `DIST` for the target `dist`.
+4. One port per machine. Variants of the same machine (another boot drive such as
    DriveWire instead of SD) are options of the port, not new ports.
 
 Description variables at the top of the `q9makefile`:

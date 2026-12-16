@@ -48,7 +48,7 @@ benutzt.
 Q9SDK/Q9/<ARCH>/PORTS/<Prozessortyp>/<PORT>/
     q9makefile          Beschreibung, Verweise und Ziele (siehe 5.3 und 5.7)
     README.md, README_de.md
-    DIST/               Texte für die Distribution (README, INSTALL)
+    DOC/                Texte für die Distribution (README, INSTALL)
 ```
 
 Regeln:
@@ -61,7 +61,11 @@ Regeln:
 2. **Namen.** Ordner werden wie alle SDK-Ordner großgeschrieben. Der
    Prozessortyp trägt den richtigen Namen des Kerns; der Port benennt den
    Rechner ohne Herstellernamen.
-3. **Ein Port je Rechner.** Varianten desselben Rechners, etwa ein anderes
+3. **Kein Ordner heißt wie ein Ziel**, auch nicht in anderer Schreibweise:
+   Auf Dateisystemen, die Groß- und Kleinschreibung nicht unterscheiden
+   (macOS, Windows), hält qmake einen Ordner `DIST` für das Ziel `dist` und
+   überspringt es.
+4. **Ein Port je Rechner.** Varianten desselben Rechners, etwa ein anderes
    Bootlaufwerk (DriveWire statt SD-Karte), sind Optionen des Ports, keine
    neuen Ports.
 
@@ -95,7 +99,7 @@ Q9-Dist/<ARCH>/<PORT>/
 └── SHA256SUMS, BUILD.txt   Prüfsummen, Bauprotokoll
 ```
 
-Die Texte für `README.md` und `INSTALL.md` stehen im BSP unter `DIST/`.
+Die Texte für `README.md` und `INSTALL.md` stehen im BSP unter `DOC/`.
 
 ### 5.4.1 Schichten des Datenträgers
 
