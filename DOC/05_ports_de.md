@@ -150,6 +150,11 @@ Sie werden von `DEVTOOLS/q9makefile` gebaut und tragen die Namen der
 | `flux` | eigene Emulatoren: Q9-Flux-68k (Musashi), QEMU aus dem festgelegten Quellstand mit den Q9-Gerätemodellen aus `Q9-Flux-Devices` |
 | `drivewire` | DriveWire-Server für Ports mit DriveWire-Laufwerk |
 
+`flux` baut `qmake flux` in `DEVTOOLS/` (Texte: `DEVTOOLS/ADDON_FLUX_de.md`);
+`qmake install` legt die Programme nach `DEVTOOLS/<host>/BIN`. Vorerst braucht
+das Paket die Homebrew-Bibliotheken, mit denen die Programme gebunden sind
+(`REQUIRES.txt`); ein eigenständiges Paket ist geplant.
+
 Regeln:
 
 1. **Ein fertiges QEMU wird nicht mitgeliefert.** Die meisten Ports laufen

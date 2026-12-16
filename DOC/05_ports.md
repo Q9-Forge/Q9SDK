@@ -100,6 +100,10 @@ run on the host are separate **add-on packages**, one per host, built by
 | `flux` | own emulators: Q9-Flux-68k, QEMU built from the pinned source with the Q9 device models of `Q9-Flux-Devices` |
 | `drivewire` | DriveWire server for ports with a DriveWire drive |
 
+`qmake flux` in `DEVTOOLS/` builds `flux` (texts: `DEVTOOLS/ADDON_FLUX.md`); `qmake install`
+copies the programs to `DEVTOOLS/<host>/BIN`. For now the package needs the Homebrew
+libraries the programs link (`REQUIRES.txt`); a self-contained package is planned.
+
 1. A stock QEMU is not shipped; `PORT_REQUIRES` names it and `INSTALL.md` says
    how to install it (package manager). Only what we build ourselves goes into
    an add-on.
