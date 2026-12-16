@@ -178,5 +178,9 @@ Output: $(Q9_DIST)/ARM64/PI400/
 - `ESP32` becomes `XTENSA` in `qmake.conf` (letter `E` stays): separate change.
 - Publishing the ZIP files: release assets or a repository.
 - Which QEMU devices of `Q9-Flux-Devices` each port needs, and so which ports need `flux`.
+- One launcher for all emulators (planned): a host tool that reads the emulator
+  description of a distribution (`RUN/`) and starts the right emulator with the same
+  options everywhere (memory, console, read-only media, debugger). The scripts in
+  `RUN/` then only call it.
 - First steps: BSP `PI400` with `boot` and `min`, then `dist`, `DEV`, `SDK`, the
   other ports, `DEVTOOLS`.

@@ -269,6 +269,11 @@ Prozessortyp von `RV64/VIRT` ist der Befehlssatz, für den übersetzt wird.
   eigene Änderung im SDK und in der Vorlage in Q9-QCC.
 - Auslieferung der ZIP-Dateien: als Release-Dateien oder als Repo.
 - Welche Gerätemodelle aus `Q9-Flux-Devices` jeder Port braucht und welche Ports damit `flux` brauchen.
+- Ein Aufruf für alle Emulatoren (geplant): ein Host-Werkzeug, das die
+  Emulator-Beschreibung einer Distribution (`RUN/`) liest und den passenden
+  Emulator startet, überall mit denselben Optionen (Speicher, Konsole,
+  Datenträger nur lesen, Debugger). Die Skripte in `RUN/` rufen dann nur noch
+  dieses Werkzeug auf.
 - Weitere Rechner: zweiter x86-Mini-PC, RV32-Board, Atari-Modell.
 - Erste Schritte: BSP `PI400` mit `boot` und `min`, danach `dist`, `DEV`,
   `SDK`, die übrigen Ports und `DEVTOOLS`.
