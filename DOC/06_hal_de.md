@@ -242,8 +242,9 @@ Die Basisadresse der Tabelle wird **nicht festgelegt, sondern übergeben**:
 2. Beim Sprung in den Kernel trägt Q9-Boot diese Adresse (oder die der
    RAM-Kopie) in die Boot-Informationen ein und legt zwei Werte in feste
    Register: die Kennung `Q9BI` und die Adresse der Boot-Informationen.
-3. Der Kernel liest daraus die Basisadresse; Treiber und Programme erfragen
-   sie bei ihm (`system`, `getstat`).
+3. Der Kernel liest daraus die Basisadresse und legt sie in einer globalen
+   Variable seiner Systemglobals ab. Treiber lesen sie dort direkt;
+   Programme erfragen sie beim Kernel (`system`, `getstat`).
 
 Die Register folgen der C-Aufrufkonvention der CPU; der Einsprung des Kernels
 ist damit eine C-Funktion mit zwei Parametern, wie heute

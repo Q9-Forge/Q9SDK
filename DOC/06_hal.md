@@ -96,7 +96,9 @@ copy) into the boot information and jumps to the kernel with the id `Q9BI` and t
 address of the boot information in two registers, following the C calling
 convention: 68K `d0`/`a0`, X86 `eax`/`ebx` (as Multiboot), ARM32 `r0`/`r1`, ARM64
 `x0`/`x1`, RV32/RV64 `a0`/`a1`, XTENSA `a2`/`a3`. The kernel entry is a C function
-with two parameters, as `Q9X_KernelMain(signature, info_address)` today. A fixed
+with two parameters, as `Q9X_KernelMain(signature, info_address)` today; the kernel
+keeps the base address in a global variable of its system globals, where drivers
+read it. A fixed
 address, searching memory or a trap entry are not used.
 
 ## Drivers and descriptors
