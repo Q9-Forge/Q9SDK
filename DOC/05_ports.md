@@ -131,9 +131,24 @@ The output root is `Q9_DIST`, by default `$Q9SDK/../Q9-Dist`:
 Q9-Dist/<ARCH>/<PORT>/   Q9-Dist/<ARCH>/DEV/   Q9-Dist/SDK/   Q9-Dist/ZIP/
 ```
 
-`Q9-Dist` may become a repository of its own; it is never a submodule of `Q9SDK`.
-The target `release` writes the ZIP files, `SHA256SUMS` and a build record
-(version, date, commit of every repository, tool chain).
+`Q9-Dist` is never a submodule of `Q9SDK`. Every ZIP file holds a build record
+(`BUILD.txt`, `DEV-BUILD.txt`, `SDK-BUILD.txt`: version, date, commit of every
+repository, tool chain).
+
+Releases are GitHub releases of `Q9SDK`; the ZIP files are their assets, not files
+in a repository:
+
+```sh
+cd $Q9SDK/Q9
+qmake all -DVERSION=0.1.0 && qmake test -DVERSION=0.1.0
+qmake release -DVERSION=0.1.0                        # check, Q9-Dist/RELEASE/0.1.0
+qmake release -DVERSION=0.1.0 -DRELEASE_MODE=draft   # tag v0.1.0, draft release
+```
+
+`release` (`DEVTOOLS/q9release.sh`) accepts the ZIP files only if the checkout is
+clean and in `origin/main`, every ZIP file of the version names that commit and
+every port and the SDK layer has one. It writes `SHA256SUMS` and `NOTES.md`
+beside them; a person publishes the draft. The add-on packages are not part of it.
 
 ## Targets
 
@@ -192,7 +207,6 @@ GNU GCC; the Pi Zero BSP waits for the move of its module format to clang (`TGT-
 ## Open
 
 - `ESP32` becomes `XTENSA` in `qmake.conf` (letter `E` stays): separate change.
-- Publishing the ZIP files: release assets or a repository.
 - Which QEMU devices of `Q9-Flux-Devices` each port needs, and so which ports need `flux`.
 - One launcher for all emulators (planned): a host tool that reads the emulator
   description of a distribution (`RUN/`) and starts the right emulator with the same

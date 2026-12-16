@@ -211,14 +211,29 @@ Q9-Dist/
 └── ZIP/                    fertige ZIP-Dateien, SHA256SUMS, Bauprotokoll
 ```
 
-`Q9-Dist` kann ein eigenes Repo werden, um die ZIP-Dateien anzubieten; es ist
-nie ein Submodul des `Q9SDK`.
+`Q9-Dist` ist nie ein Submodul des `Q9SDK`.
 
 ## 5.6 Versionen und Bauprotokoll
 
-Das Ziel `release` schreibt neben die ZIP-Dateien ein Bauprotokoll: Version,
-Datum, der Commit jedes Repos, die Werkzeugkette und die Prüfsummen. So lässt
-sich jede ausgelieferte Datei genau einem Stand der Quellen zuordnen.
+Jede ZIP-Datei enthält ein Bauprotokoll (`BUILD.txt`, `DEV-BUILD.txt`,
+`SDK-BUILD.txt`): Version, Datum, der Commit jedes Repos, die Werkzeugkette.
+So lässt sich jede ausgelieferte Datei genau einem Stand der Quellen zuordnen.
+
+Releases sind GitHub-Releases des `Q9SDK`; die ZIP-Dateien hängen als
+Release-Dateien daran und liegen in keinem Repo:
+
+```sh
+cd $Q9SDK/Q9
+qmake all -DVERSION=0.1.0 && qmake test -DVERSION=0.1.0
+qmake release -DVERSION=0.1.0                        # prüfen, Q9-Dist/RELEASE/0.1.0
+qmake release -DVERSION=0.1.0 -DRELEASE_MODE=draft   # Tag v0.1.0, Release-Entwurf
+```
+
+`release` (`DEVTOOLS/q9release.sh`) nimmt die ZIP-Dateien nur, wenn der Checkout
+sauber ist und in `origin/main` liegt, jede ZIP-Datei der Version diesen Commit
+nennt und jeder Port und die Schicht SDK eine hat. Es schreibt `SHA256SUMS` und
+`NOTES.md` dazu; veröffentlicht wird der Entwurf von Hand. Die Zusatzpakete
+gehören nicht dazu.
 
 ## 5.7 Makefiles und Ziele
 
@@ -297,7 +312,6 @@ Prozessortyp von `RV64/VIRT` ist der Befehlssatz, für den übersetzt wird.
 
 - Umbenennung `ESP32` → `XTENSA` in `qmake.conf` (der Buchstabe `E` bleibt);
   eigene Änderung im SDK und in der Vorlage in Q9-QCC.
-- Auslieferung der ZIP-Dateien: als Release-Dateien oder als Repo.
 - Welche Gerätemodelle aus `Q9-Flux-Devices` jeder Port braucht und welche Ports damit `flux` brauchen.
 - Ein Aufruf für alle Emulatoren (geplant): ein Host-Werkzeug, das die
   Emulator-Beschreibung einer Distribution (`RUN/`) liest und den passenden

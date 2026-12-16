@@ -5,15 +5,16 @@
 #              (the sources, DOC/05_ports.md). Targets other than help and sdk (boot, min, media,
 #              dist, zip, all, test, clean) run in every architecture below first; all, test and
 #              clean then also handle the SDK layer. qmake without a target lists the targets and
-#              the ports.
+#              the ports. release publishes the ZIP files of one version (DEVTOOLS/q9release.sh).
 # Owner:       afoe / cla
-# Version:     0.2
+# Version:     0.3
 #
 # Edition History:
 #   #  Date        Comments                                                         By
 #   -- ----------  ---------------------------------------------------------------  ---
 #   1  2026-12-16  First version                                                    cla
 #   2  2026-12-16  SDK layer: sdk, and sdk in all, test, clean                      cla
+#   3  2026-12-17  release: check, RELEASE/<version>, tag and draft release           cla
 #-------------------------------------------------------------------------------------------------
 
 [global]
@@ -24,6 +25,8 @@ SUBDIRS = ARM64 RV64 X86 XTENSA
 SDK_SRC = $(Q9SDK)
 Q9_DIST = $(Q9SDK)/../Q9-Dist
 VERSION = dev
+# release: check (only check and put the files together) or draft (tag and draft release)
+RELEASE_MODE = check
 # Longest file name the RBF file manager accepts; longer names are left out of the SDK layer
 MAX_NAME = 28
 
@@ -40,6 +43,10 @@ help:
 	echo "  qmake all      every port, the DEV layers, then the SDK layer"
 	echo "  qmake test     boot every port that has an emulator and check it; then build a"
 	echo "                 Q9-Tools command from the SDK layer on ARM64 VIRT"
+	echo "  qmake release -DVERSION=0.1.0"
+	echo "                 after qmake all and qmake test with that VERSION: check the ZIP files,"
+	echo "                 put them into $(Q9_DIST)/RELEASE/<version>; -DRELEASE_MODE=draft also"
+	echo "                 tags v<version> and creates a draft release on GitHub"
 	echo "Ports:"
 	sh -c 'for f in `find . -mindepth 2 -name q9makefile | LC_ALL=C sort`; do grep -q "^PORT_NAME" "$f" || continue; d=${f#./}; d=${d%/q9makefile}; k=`sed -n "s/^PORT_KIND = //p" "$f"`; a=`sed -n "s/^PORT_ADDONS = //p" "$f"`; case "$a" in ""|none) a= ;; *) a=", add-on $a" ;; esac; printf "  %-30s %s%s\\n" "$d" "$k" "$a"; done'
 	echo "In a port folder, qmake lists the targets of that port."
@@ -65,6 +72,9 @@ sdk:
 	rm -f "$(SDK_ZIP)"
 	sh -c 'cd "$(SDK_OUT)" && zip -qrX "$(SDK_ZIP)" .'
 	echo "Built $(SDK_ZIP)"
+
+release:
+	sh "$(Q9SDK)/DEVTOOLS/q9release.sh" "$(RELEASE_MODE)" "$(VERSION)" "$(SDK_SRC)" "$(Q9_DIST)"
 
 test:
 	mkdir -p "$(SDK_WORK)"
