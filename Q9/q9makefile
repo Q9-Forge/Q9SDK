@@ -14,11 +14,11 @@
 #-------------------------------------------------------------------------------------------------
 
 [global]
-SUBDIRS = ARM64 RV64
+SUBDIRS = ARM64 RV64 X86
 
 help:
 	echo "Q9 target tree: distributions of all ports"
-	echo "  qmake boot | min | dist | zip | all | clean    run the target in every port below"
+	echo "  qmake boot | min | media | dist | zip | all | clean    run the target in every port below"
 	echo "  qmake test     boot every port that has an emulator and check it"
 	echo "Ports:"
 	sh -c 'for f in `find . -mindepth 2 -name q9makefile | LC_ALL=C sort`; do grep -q "^PORT_NAME" "$f" || continue; d=${f#./}; d=${d%/q9makefile}; k=`sed -n "s/^PORT_KIND = //p" "$f"`; a=`sed -n "s/^PORT_ADDONS = //p" "$f"`; case "$a" in ""|none) a= ;; *) a=", add-on $a" ;; esac; printf "  %-30s %s%s\\n" "$d" "$k" "$a"; done'
