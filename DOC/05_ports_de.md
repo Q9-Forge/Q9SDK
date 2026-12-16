@@ -232,7 +232,7 @@ ein paar Befehle). Ports ohne Emulator überspringen den Test; `qmake test` in
 | Ebene | Makefile | Ziele |
 |---|---|---|
 | Port (BSP) | `Q9/<ARCH>/PORTS/<CPU>/<PORT>/q9makefile` | `help` `boot` `min` `media` `dist` `zip` `all` `start` `test` `clean` |
-| Architektur | `Q9/<ARCH>/q9makefile`, `PORTS/`, `PORTS/<CPU>/` | `help` (zeigt die Ports darunter), `dev`; jedes Ziel der Ports läuft in allen Ports darunter |
+| Architektur | `Q9/<ARCH>/q9makefile`, `PORTS/`, `PORTS/<CPU>/` | `help` (zeigt die Ports darunter), `dev` (Schicht DEV, in `Q9/<ARCH>/q9makefile`; `all` und `test` schließen sie ein); jedes Ziel der Ports läuft in allen Ports darunter |
 | Zielbaum | `Q9/q9makefile` | `help` (zeigt alle Ports), `sdk` (Schicht SDK als `/dd/Q9SDK`; `all` und `test` schließen sie ein), `release`; jedes Ziel der Ports läuft in allen Ports |
 | Entwicklungssysteme | `DEVTOOLS/q9makefile` | `help`, je Systemordner ein Ziel, Zusatzpakete (`flux`, `drivewire`) |
 
@@ -259,7 +259,16 @@ Ausgabe: $(Q9_DIST)/ARM64/PI400/
 Auch die Werkzeuge der Entwicklungssysteme (`DEVTOOLS/`) werden so gebaut;
 heute erledigt das noch `q9setup.sh`.
 
-## 5.8 Ports
+## 5.8 Werkzeugketten
+
+Ziel (`TGT-12` in `WORKPLAN.md`): **clang und `ld.lld` für alle Ports** außer 68K
+(QCC) und dem klassischen ESP32 (GCC von Espressif; LLVM hat kein Xtensa). Ein
+einziges LLVM übersetzt für ARM, AArch64, RISC-V 32/64 und x86. Heute nutzen RV64
+und der Pi Zero noch GNU GCC. Das BSP des Pi Zero wartet auf die Umstellung seines
+Modulformats auf clang (`TGT-13`): clang kennt GCCs `-msingle-pic-base` nicht, das
+Modulformat wechselt dafür zu RWPI.
+
+## 5.9 Ports
 
 | ARCH | Prozessortyp | Port | Art | Schichten | Stand |
 |---|---|---|---|---|---|
@@ -270,7 +279,7 @@ heute erledigt das noch `q9setup.sh`.
 | `X86` | `N100` | `RJ44` | Board (Mini-PC mit UEFI, serielle Konsole an RJ45) | MIN | geplant |
 | `ARM64` | `CORTEX-A72` | `PI400` | Board | MIN, DEV | BSP (auf der Hardware noch nicht getestet) |
 | `ARM64` | `CORTEX-A72` | `VIRT` | Emulator | MIN, DEV | BSP, in QEMU getestet |
-| `ARM32` | `ARM1176JZF-S` | `PIZERO` | Board | MIN | Kernel-Port vorhanden |
+| `ARM32` | `ARM1176JZF-S` | `PIZERO` | Board | MIN | Kernel-Port vorhanden; BSP wartet auf `TGT-13` |
 | `RV64` | `RV64IMA` | `VIRT` | Emulator | MIN | BSP, in QEMU getestet |
 | `RV32` | ? | ? | Board (z. B. ESP32-C6, Board mit 7"-Display) | MIN | geplant |
 | `XTENSA` | `LX6` | `ESP32` | Board (auch QEMU) | MIN | BSP, in QEMU getestet |
@@ -279,7 +288,7 @@ Der Prozessortyp `386` des Ports `PC` ist die Mindestanforderung: Der
 x86-Kernel wird für den 80386 übersetzt und läuft damit auf jedem x86. Der
 Prozessortyp von `RV64/VIRT` ist der Befehlssatz, für den übersetzt wird.
 
-## 5.9 Offen
+## 5.10 Offen
 
 - Umbenennung `ESP32` → `XTENSA` in `qmake.conf` (der Buchstabe `E` bleibt);
   eigene Änderung im SDK und in der Vorlage in Q9-QCC.

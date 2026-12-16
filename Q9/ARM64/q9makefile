@@ -1,25 +1,84 @@
 #-------------------------------------------------------------------------------------------------
 # File:        q9makefile
 #
-# Description: Architecture ARM64: builds the distributions of its ports.
-#              Targets other than help (boot, min, dist, zip, all, clean) run in every port below;
-#              qmake without a target lists them and the ports (DOC/05_ports.md).
+# Description: Architecture ARM64: builds the distributions of its ports and the DEV layer of the
+#              architecture (native compiler, libraries, headers; DOC/05_ports.md).
+#              Targets other than help and dev (boot, min, media, dist, zip, all, test, clean) run
+#              in every port below first; all, test and clean then also handle the DEV layer.
+#              qmake without a target lists the targets and the ports.
 # Owner:       afoe / cla
-# Version:     0.1
+# Version:     0.2
 #
 # Edition History:
 #   #  Date        Comments                                                         By
 #   -- ----------  ---------------------------------------------------------------  ---
 #   1  2026-12-16  First version                                                    cla
+#   2  2026-12-16  DEV layer: dev, and dev in all, test, clean                      cla
 #-------------------------------------------------------------------------------------------------
 
 [global]
 SUBDIRS = PORTS
 
+# Sources, tools and output; each can be overridden from the environment or with -D
+Q9_QCC = $(Q9SDK)/SRC/Q9-QCC
+Q9_DIST = $(Q9SDK)/../Q9-Dist
+VERSION = dev
+DEV_CPU = cortex-a72
+LLVM_BIN = /opt/homebrew/opt/llvm/bin
+
+BACKEND = $(Q9_QCC)/Q9-BACKEND-ARM64
+DEV_WORK = $(Q9_DIST)/.work/ARM64/DEV
+DEV_OUT = $(Q9_DIST)/ARM64/DEV
+DEV_ZIP = $(Q9_DIST)/ZIP/q9-arm64-dev-$(VERSION).zip
+
 help:
 	echo "Architecture ARM64"
 	echo "  qmake boot | min | media | dist | zip | all | clean    run the target in every port below"
-	echo "  qmake test     boot every port that has an emulator and check it"
+	echo "  qmake dev      DEV layer: qcc and its stages, qmake, DEFS/Q9, LIBS/Q9, SYS/qcc.conf"
+	echo "                 -> $(DEV_OUT), q9-arm64-dev-$(VERSION).zip (unpacks into /dd)"
+	echo "  qmake all      every port, then the DEV layer"
+	echo "  qmake test     boot every port that has an emulator; then compile and run a program"
+	echo "                 on VIRT with the DEV layer"
 	echo "Ports:"
 	sh -c 'for f in `find . -mindepth 2 -name q9makefile | LC_ALL=C sort`; do grep -q "^PORT_NAME" "$f" || continue; d=${f#./}; d=${d%/q9makefile}; k=`sed -n "s/^PORT_KIND = //p" "$f"`; a=`sed -n "s/^PORT_ADDONS = //p" "$f"`; case "$a" in ""|none) a= ;; *) a=", add-on $a" ;; esac; printf "  %-30s %s%s\\n" "$d" "$k" "$a"; done'
 	echo "In a port folder, qmake lists the targets of that port."
+
+all: dev
+
+dev:
+	rm -rf "$(DEV_WORK)" "$(DEV_OUT)"
+	mkdir -p "$(DEV_WORK)" "$(DEV_OUT)"
+	sh -c 'cd "$(Q9_QCC)/Q9-QCC" && make'
+	sh -c 'cd "$(Q9_QCC)/Q9-FRONTEND-C/q9-qcpp" && make'
+	sh -c 'cd "$(Q9_QCC)/Q9-FRONTEND-C/q9-qcir" && make'
+	mkdir -p "$(BACKEND)/q9-qirarm64/build" "$(BACKEND)/q9-qoarm64/build" "$(BACKEND)/q9-qrarm64/build" "$(BACKEND)/q9-qlarm64/build"
+	"$(LLVM_BIN)/clang" -x c -std=c89 -O2 -Wall -Wextra -Wno-builtin-requires-header -o "$(BACKEND)/q9-qirarm64/build/qirarm64" "$(BACKEND)/q9-qirarm64/src/qcc_arm64_backend_c.cpp"
+	"$(LLVM_BIN)/clang" -std=c11 -O2 -Wall -Wextra -o "$(BACKEND)/q9-qoarm64/build/qoarm64" "$(BACKEND)/q9-qoarm64/src/qoarm64.c"
+	"$(LLVM_BIN)/clang" -std=c11 -O2 -Wall -Wextra -I"$(BACKEND)/include" -o "$(BACKEND)/q9-qrarm64/build/qrarm64" "$(BACKEND)/q9-qrarm64/src/qrarm64.c"
+	"$(LLVM_BIN)/clang" -std=c11 -O2 -Wall -Wextra -I"$(BACKEND)/include" -o "$(BACKEND)/q9-qlarm64/build/qlarm64" "$(BACKEND)/q9-qlarm64/src/qlarm64.c"
+	sh -c 'cd "$(Q9_QCC)/Q9-QCLIB/arm64" && make'
+	bash "$(Q9_QCC)/tools/install_arm64_image.sh" "$(DEV_OUT)" "$(DEV_CPU)"
+	sh -c 'cd "$(DEV_OUT)" && for m in "$(Q9_DIST)"/ARM64/*/MEDIA/MIN; do [ -d "$m" ] || continue; find . -type f | while read f; do if [ -e "$m/$f" ]; then echo "DEV and $m both hold $f" >&2; exit 1; fi; done || exit 1; done'
+	sh -c 'cd "$(DEV_OUT)" && find . -type f | LC_ALL=C sort | xargs shasum -a 256' > "$(DEV_WORK)/DEV-SHA256SUMS"
+	mv "$(DEV_WORK)/DEV-SHA256SUMS" "$(DEV_OUT)/DEV-SHA256SUMS"
+	echo "layer     DEV ARM64 ($(DEV_CPU))" > "$(DEV_OUT)/DEV-BUILD.txt"
+	echo "version   $(VERSION)" >> "$(DEV_OUT)/DEV-BUILD.txt"
+	date -u "+date      %Y-%m-%d %H:%M:%S UTC" >> "$(DEV_OUT)/DEV-BUILD.txt"
+	echo "Q9-QCC    `git -C "$(Q9_QCC)" describe --always --dirty`" >> "$(DEV_OUT)/DEV-BUILD.txt"
+	echo "Q9SDK     `git describe --always --dirty`" >> "$(DEV_OUT)/DEV-BUILD.txt"
+	mkdir -p "$(Q9_DIST)/ZIP"
+	rm -f "$(DEV_ZIP)"
+	sh -c 'cd "$(DEV_OUT)" && zip -qrX "$(DEV_ZIP)" .'
+	echo "Built $(DEV_ZIP)"
+
+test:
+	mkdir -p "$(DEV_WORK)"
+	sh -c 'if [ -x "$(Q9_DIST)/ARM64/VIRT/RUN/run.sh" ] && [ -x "$(DEV_OUT)/CMDS/qcc" ]; then rm -f "$(DEV_WORK)/skip"; else touch "$(DEV_WORK)/skip"; echo "DEV test skipped: needs qmake dist in PORTS/CORTEX-A72/VIRT and qmake dev"; fi'
+	sh -c '[ -f "$(DEV_WORK)/skip" ] || { rm -rf "$(DEV_WORK)/test" && cp -R "$(Q9_DIST)/ARM64/VIRT" "$(DEV_WORK)/test" && cp -R "$(DEV_OUT)/." "$(DEV_WORK)/test/MEDIA/MIN/"; }'
+	sh -c '[ -f "$(DEV_WORK)/skip" ] || printf "%s\n" "#include <stdio.h>" "int main(void) { printf(\"hello from native qcc\\n\"); return 0; }" > "$(DEV_WORK)/test/MEDIA/MIN/hello.c"'
+	sh -c '[ -f "$(DEV_WORK)/skip" ] || python3 "$(Q9SDK)/tests/boot_dist.py" --check "qcc --version=qcc" --check "qcc -o /dd/CMDS_QCC/hello /dd/hello.c=hello" --check "/dd/CMDS_QCC/hello=hello from native qcc" -- sh "$(DEV_WORK)/test/RUN/run.sh" --memory 512M'
+	rm -rf "$(DEV_WORK)/test" "$(DEV_WORK)/skip"
+
+clean:
+	rm -rf "$(DEV_WORK)" "$(DEV_OUT)"
+	rm -f "$(DEV_ZIP)"

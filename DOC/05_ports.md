@@ -145,7 +145,7 @@ in `Q9/` tests every port that can be tested.
 | Level | Makefile | Targets |
 |---|---|---|
 | Port (BSP) | `Q9/<ARCH>/PORTS/<CPU>/<PORT>/q9makefile` | `help` `boot` `min` `media` `dist` `zip` `all` `start` `test` `clean` |
-| Architecture | `Q9/<ARCH>/q9makefile`, `PORTS/`, `PORTS/<CPU>/` | `help` (lists the ports below), `dev`; any port target runs in every port below |
+| Architecture | `Q9/<ARCH>/q9makefile`, `PORTS/`, `PORTS/<CPU>/` | `help` (lists the ports below), `dev` (DEV layer, in `Q9/<ARCH>/q9makefile`; `all` and `test` include it); any port target runs in every port below |
 | Target tree | `Q9/q9makefile` | `help` (lists all ports), `sdk` (SDK layer as `/dd/Q9SDK`; `all` and `test` include it), `release`; any port target runs in every port |
 | Development systems | `DEVTOOLS/q9makefile` | `help`, one target per system folder, add-on packages (`flux`, `drivewire`) |
 
@@ -163,6 +163,12 @@ Port ARM64/CORTEX-A72/PI400 (board)
 Output: $(Q9_DIST)/ARM64/PI400/
 ```
 
+## Tool chains
+
+Goal (`TGT-12` in `WORKPLAN.md`): clang and `ld.lld` for every port except 68K (QCC) and
+the classic ESP32 (Espressif GCC, no Xtensa in LLVM). Today RV64 and the Pi Zero still use
+GNU GCC; the Pi Zero BSP waits for the move of its module format to clang (`TGT-13`).
+
 ## Ports
 
 | ARCH | CPU type | Port | Kind | Layers | Status |
@@ -174,7 +180,7 @@ Output: $(Q9_DIST)/ARM64/PI400/
 | `X86` | `N100` | `RJ44` | board (UEFI mini PC, serial console) | MIN | planned |
 | `ARM64` | `CORTEX-A72` | `PI400` | board | MIN, DEV | BSP (not tested on hardware) |
 | `ARM64` | `CORTEX-A72` | `VIRT` | emulator | MIN, DEV | BSP, tested in QEMU |
-| `ARM32` | `ARM1176JZF-S` | `PIZERO` | board | MIN | kernel port exists |
+| `ARM32` | `ARM1176JZF-S` | `PIZERO` | board | MIN | kernel port exists; BSP waits for `TGT-13` |
 | `RV64` | `RV64IMA` | `VIRT` | emulator | MIN | BSP, tested in QEMU |
 | `RV32` | ? | ? | board (e.g. ESP32-C6, board with 7" display) | MIN | planned |
 | `XTENSA` | `LX6` | `ESP32` | board (also Espressif QEMU) | MIN | BSP, tested in QEMU |
