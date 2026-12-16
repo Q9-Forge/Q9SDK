@@ -370,3 +370,9 @@ Schicht MIN enthält die universellen Treiber.
    `console`, `block` und `clock` sowie `q9con`/`q9blk`; danach CB030 mit
    Backends für DUART und CompactFlash.
 6. Prüfen der CB030-Speicherkarte am echten Board.
+7. **USB:** Q9-Boot braucht nur ein kleines USB (HID-Tastatur, Massenspeicher
+   zum Booten vom Stick); der volle Stack (Controller xHCI, DWC2, später
+   EHCI/OHCI; Bus-Kern; Klassen HID, MSC, CDC, Audio) läuft in Q9-OS nach
+   `driver/usb/README.md` und liefert an die Klassen `input`, `block`,
+   `console`/`net` und `sound`. Offen ist, wie er die USB-Geräte nach dem
+   Start von der HAL übernimmt.
