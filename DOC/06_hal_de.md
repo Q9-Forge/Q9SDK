@@ -233,6 +233,37 @@ Q9-Boot startet das System über dieselben Geräte, die es später an Q9-OS
 den Codes für Neustart, Ausschalten oder „beim nächsten Start von Quelle X
 booten“.
 
+### 6.5.8 Übergabe an den Kernel
+
+Die Basisadresse der Tabelle wird **nicht festgelegt, sondern übergeben**:
+
+1. In Q9-Boot ist die Tabelle ein Label (`q9hl_table`); ihre Adresse setzt der
+   Linker, Q9-Boot kennt sie also auf jeder Architektur.
+2. Beim Sprung in den Kernel trägt Q9-Boot diese Adresse (oder die der
+   RAM-Kopie) in die Boot-Informationen ein und legt zwei Werte in feste
+   Register: die Kennung `Q9BI` und die Adresse der Boot-Informationen.
+3. Der Kernel liest daraus die Basisadresse; Treiber und Programme erfragen
+   sie bei ihm (`system`, `getstat`).
+
+Die Register folgen der C-Aufrufkonvention der CPU; der Einsprung des Kernels
+ist damit eine C-Funktion mit zwei Parametern, wie heute
+`Q9X_KernelMain(signature, info_address)`:
+
+| Architektur | Kennung | Boot-Informationen | Begründung |
+|---|---|---|---|
+| 68K | `d0` | `a0` | übliche 68k-Konvention; die C-ABI hat keine Registerparameter |
+| X86 (32 Bit) | `eax` | `ebx` | wie Multiboot, das QEMU und GRUB schon so übergeben |
+| ARM32 | `r0` | `r1` | erste Parameterregister (AAPCS) |
+| ARM64 | `x0` | `x1` | erste Parameterregister (AAPCS64) |
+| RV32, RV64 | `a0` | `a1` | erste Parameterregister (RISC-V-ABI) |
+| XTENSA | `a2` | `a3` | erste Parameterregister (call0-ABI) |
+
+Je Architektur ist nur dieser kleine Sprung-Teil eigener Code. Eine feste
+Adresse scheidet aus, weil jedes Board RAM und ROM anders legt; Suchen nach der
+Kennung im Speicher ist langsam und unsicher; ein Trap-Einsprung („BIOS-Nummer“)
+sähe auf jeder Architektur anders aus und belegte einen Vektor, der im
+laufenden System dem Kernel gehört.
+
 ## 6.6 Universelle Treiber und Deskriptoren in Q9-OS
 
 **Zu jeder Klasse gibt es in Q9-OS einen Treiber, und zu jedem Gerät der
@@ -321,8 +352,8 @@ Schicht MIN enthält die universellen Treiber.
    Fähigkeiten.
 3. Wie die Deskriptoren entstehen: vom BSP beim Bau aus `PORT_HAL` erzeugt
    oder vom Kernel beim Start aus der Tabelle.
-4. Feldgenauer Aufbau der Boot-Informationen (6.5.7) und wie ihre Adresse an
-   den Kernel geht (festes Register beim Sprung in den Kernel).
+4. Feldgenauer Aufbau der Boot-Informationen (6.5.7); die Übergabe in
+   Registern ist in 6.5.8 vorgeschlagen.
 5. Erster Prüfstein: eine `virt`-Maschine mit Q9-Boot, HAL-Backends für
    `console`, `block` und `clock` sowie `q9con`/`q9blk`; danach CB030 mit
    Backends für DUART und CompactFlash.

@@ -88,6 +88,17 @@ checks the module headers and jumps to the kernel with the boot information
 If no source works, Q9-Boot stays on `console` 0 with its command line. Through
 `system` the running system can reboot, power off or choose the next boot source.
 
+## Handing over to the kernel
+
+The base address is passed, not fixed: in Q9-Boot the table is a label
+(`q9hl_table`) placed by the linker; Q9-Boot writes its address (or that of the RAM
+copy) into the boot information and jumps to the kernel with the id `Q9BI` and the
+address of the boot information in two registers, following the C calling
+convention: 68K `d0`/`a0`, X86 `eax`/`ebx` (as Multiboot), ARM32 `r0`/`r1`, ARM64
+`x0`/`x1`, RV32/RV64 `a0`/`a1`, XTENSA `a2`/`a3`. The kernel entry is a C function
+with two parameters, as `Q9X_KernelMain(signature, info_address)` today. A fixed
+address, searching memory or a trap entry are not used.
+
 ## Drivers and descriptors
 
 A driver per class and a descriptor per device of the table (`term` = console 0,
