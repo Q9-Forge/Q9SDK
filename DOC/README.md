@@ -10,3 +10,4 @@ version and a detailed German one (`_de`).
 | 2 SDK structure | [02_sdk_structure.md](02_sdk_structure.md) | [02_sdk_structure_de.md](02_sdk_structure_de.md) |
 | 3 Building (qmake) | [03_building_qmake.md](03_building_qmake.md) | [03_building_qmake_de.md](03_building_qmake_de.md) |
 | 4 Interfaces kernel – I/O manager – file managers | to follow (draft in `Q9-OS/ioman/docs`) | folgt |
+| 5 Ports, BSP and distributions | [05_ports.md](05_ports.md) | [05_ports_de.md](05_ports_de.md) |

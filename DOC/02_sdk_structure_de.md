@@ -102,11 +102,11 @@ auf jedem Q9-System nativ übersetzt werden kann.
 Ein **Prozessortyp** (z. B. `68030`, `68360`, `386SX`) liegt unter
 `PORTS/` seiner Familie; darunter liegen die **Boards** mit diesem Typ.
 
-Ein Board-Ordner enthält in der Regel **keine Treiberquellen**, sondern
-Makefiles, die aus `SRC/` die Module für dieses Board bauen: Bootliste,
-Init-Modul, Deskriptoren für RBF und SCF. Eigener Code steht nur dort, wo
-er wirklich nur dieses Board betrifft: Startcode, Takt, Uhr und die
-Board-Seite von QBOOT.
+Ein Board-Ordner enthält **keinen Quellcode**, sondern Makefiles, die aus
+`SRC/` die Module für dieses Board bauen: Bootliste, Init-Modul,
+Deskriptoren für RBF und SCF. Auch Code, der nur dieses Board betrifft
+(Startcode, Takt, Uhr und die Board-Seite von QBOOT), liegt in `SRC/`.
+Kapitel 5 beschreibt Ports, Schichten und Makefiles im Einzelnen.
 
 `Q9/SRC/` nimmt Spezielles auf, das nicht in die allgemeinen Quellen gehört,
 etwa einen UART mit zusätzlich zu programmierendem Baudratengenerator oder

@@ -43,8 +43,9 @@ Q9SDK/                          root, known through the environment variable Q9S
    `Q9_<CPU>`), output of the other compilers (cross compiler `X`, native compiler `M`).
    `Q9/<CPU>/CMDS` holds system programs, `DEVTOOLS/Q9_<CPU>/CMDS` the
    development tools.
-5. Ports hold makefiles that build from `SRC/`, plus only board-specific
-   code (start-up, tick, clock, QBOOT HAL). Chips usable by many systems
+5. Ports hold makefiles that build from `SRC/` and no source code; even
+   board-specific code (start-up, tick, clock, QBOOT HAL) lives in `SRC/`
+   (chapter 5). Chips usable by many systems
    (e.g. 16450) belong in `SRC/Q9-OS/driver/`; `Q9/SRC/` is for special cases.
 6. QBOOT (`SRC/Q9-Boot/`): universal boot code over a small HAL; CPU part
    per family, HAL implementation per board in the port.
