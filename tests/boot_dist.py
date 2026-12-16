@@ -9,7 +9,7 @@
 #              Without --check: "echo q9-boot-check" must print q9-boot-check, mdir must list init.
 #              Exit code 0 if every check passes, 1 otherwise, 2 on a usage error.
 # Owner:       afoe / cla
-# Version:     0.10
+# Version:     0.11
 #
 # This file is part of the Q9-Forge repository. See https://github.com/Q9-Forge.
 #
@@ -18,10 +18,13 @@
 # Date    | Ver.| Description                                                              | By
 #---------+-----+--------------------------------------------------------------------------+------
 # 26-12-16| 0.10| Initial version                                                          | cla
+# 26-12-16| 0.11| Command in its own process group; stop ends the whole group (emulator   | cla
+#         |     | and DriveWire server started by a start script)                          |
 #---------+-----+--------------------------------------------------------------------------+------
 import argparse
 import os
 import select
+import signal
 import subprocess
 import sys
 import time
@@ -35,7 +38,7 @@ class Console:
 
     #---------------------------------------------------------------------------------------------
     # Function:    __init__
-    # Description: Start the command with pipes for its console.
+    # Description: Start the command with pipes for its console, in a process group of its own.
     # Parameter:   list command                         start command and its arguments
     #              bytes prompt                         shell prompt
     # Return:      None
@@ -44,7 +47,7 @@ class Console:
         self.prompt = prompt
         self.buffer = b''
         self.process = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                                        stderr=subprocess.STDOUT)
+                                        stderr=subprocess.STDOUT, start_new_session=True)
 
     #---------------------------------------------------------------------------------------------
     # Function:    wait_for
@@ -84,7 +87,7 @@ class Console:
 
     #---------------------------------------------------------------------------------------------
     # Function:    stop
-    # Description: Halt the system and end the emulator.
+    # Description: Halt the system and end the start command with everything it started.
     # Parameter:   none
     # Return:      None
     #---------------------------------------------------------------------------------------------
@@ -95,7 +98,12 @@ class Console:
         except OSError:
             pass
         time.sleep(HALT_GRACE_SECONDS)
-        self.process.kill()
+        for sig in (signal.SIGTERM, signal.SIGKILL):
+            try:
+                os.killpg(self.process.pid, sig)
+            except (ProcessLookupError, PermissionError):
+                break                       # group gone (macOS reports EPERM for that)
+            time.sleep(HALT_GRACE_SECONDS if sig == signal.SIGTERM else 0)
         self.process.wait()
 
 

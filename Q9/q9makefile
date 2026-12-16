@@ -14,7 +14,7 @@
 #-------------------------------------------------------------------------------------------------
 
 [global]
-SUBDIRS = ARM64
+SUBDIRS = ARM64 RV64
 
 help:
 	echo "Q9 target tree: distributions of all ports"

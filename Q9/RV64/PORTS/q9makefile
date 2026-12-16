@@ -1,0 +1,25 @@
+#-------------------------------------------------------------------------------------------------
+# File:        q9makefile
+#
+# Description: Ports of the architecture RV64, one folder per CPU type.
+#              Targets other than help (boot, min, dist, zip, all, clean) run in every port below;
+#              qmake without a target lists them and the ports (DOC/05_ports.md).
+# Owner:       afoe / cla
+# Version:     0.1
+#
+# Edition History:
+#   #  Date        Comments                                                         By
+#   -- ----------  ---------------------------------------------------------------  ---
+#   1  2026-12-16  First version                                                    cla
+#-------------------------------------------------------------------------------------------------
+
+[global]
+SUBDIRS = RV64IMA
+
+help:
+	echo "RV64 ports"
+	echo "  qmake boot | min | dist | zip | all | clean    run the target in every port below"
+	echo "  qmake test     boot every port that has an emulator and check it"
+	echo "Ports:"
+	sh -c 'for f in `find . -mindepth 2 -name q9makefile | LC_ALL=C sort`; do grep -q "^PORT_NAME" "$f" || continue; d=${f#./}; d=${d%/q9makefile}; k=`sed -n "s/^PORT_KIND = //p" "$f"`; a=`sed -n "s/^PORT_ADDONS = //p" "$f"`; case "$a" in ""|none) a= ;; *) a=", add-on $a" ;; esac; printf "  %-30s %s%s\\n" "$d" "$k" "$a"; done'
+	echo "In a port folder, qmake lists the targets of that port."

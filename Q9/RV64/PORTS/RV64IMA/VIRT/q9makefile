@@ -1,0 +1,122 @@
+#-------------------------------------------------------------------------------------------------
+# File:        q9makefile
+#
+# Description: BSP of the emulator port RV64 VIRT (QEMU machine virt, RISC-V 64, RV64IMA). Describes
+#              the machine and builds its distribution into $(Q9_DIST)/RV64/VIRT from the sources
+#              in Q9-OS and Q9-Tools. /dd is served by a DriveWire server (add-on package
+#              drivewire); a stock qemu-system-riscv64 runs it. Holds no source code
+#              (DOC/05_ports.md). Run qmake without a target for the list of targets.
+# Owner:       afoe / cla
+# Version:     0.1
+#
+# Edition History:
+#   #  Date        Comments                                                         By
+#   -- ----------  ---------------------------------------------------------------  ---
+#   1  2026-12-16  First BSP: boot, min, dist, zip, start, test                     cla
+#-------------------------------------------------------------------------------------------------
+
+[global]
+# Description of the machine
+PORT_ARCH = RV64
+PORT_CPU = RV64IMA
+PORT_NAME = VIRT
+PORT_KIND = emulator
+PORT_BOOT = QEMU loads q9riscv64.elf (loader, kernel and boot modules including init) with -kernel, -bios none
+PORT_CONSOLE = serial console of the emulator
+PORT_DRIVE = /dw0 (DriveWire RFM drive, folder DD of the server), alias /dd
+PORT_MODULES = Q9-OS kernel/ports/riscv64 (build.sh)
+PORT_OPTIONS = run.sh --memory SIZE; Q9_DRIVEWIRE_PORT (default 65508)
+PORT_EMULATOR = qemu-system-riscv64
+PORT_EMULATOR_ARGS = -machine virt -cpu rv64 -m 128M -bios none -kernel q9riscv64.elf -nographic, virtconsole to the DriveWire server
+PORT_ADDONS = drivewire
+PORT_REQUIRES = qemu-system-riscv64
+
+# Sources, tools and output; each can be overridden from the environment or with -D
+Q9_OS = $(Q9SDK)/SRC/Q9-OS
+Q9_TOOLS = $(Q9SDK)/SRC/Q9-Tools
+Q9_DIST = $(Q9SDK)/../Q9-Dist
+VERSION = dev
+RV64_GCC = riscv64-elf-gcc
+RV64_LD = ld.lld
+RV64_OBJCOPY = riscv64-elf-objcopy
+RV64_NM = riscv64-elf-nm
+LLVM_BIN = /opt/homebrew/opt/llvm/bin
+
+WORK = $(Q9_DIST)/.work/RV64/VIRT
+OUT = $(Q9_DIST)/RV64/VIRT
+ZIP = $(Q9_DIST)/ZIP/q9-rv64-virt-min-$(VERSION).zip
+INTERACTIVE = start
+
+help:
+	echo "Port $(PORT_ARCH)/$(PORT_CPU)/$(PORT_NAME) ($(PORT_KIND), add-on $(PORT_ADDONS), needs $(PORT_REQUIRES))"
+	echo "  qmake boot     boot file q9riscv64.elf"
+	echo "  qmake min      MIN layer: /dd with CMDS"
+	echo "  qmake dist     distribution: boot + MIN + RUN/run.sh + README, INSTALL, SHA256SUMS, BUILD.txt"
+	echo "  qmake zip      q9-rv64-virt-min-$(VERSION).zip (/dd root with q9riscv64.elf and run.sh)"
+	echo "  qmake all      dist + zip"
+	echo "  qmake start    start the distribution in the emulator (Ctrl-A X ends it)"
+	echo "  qmake test     boot a copy of the distribution in the emulator and check it"
+	echo "  qmake clean"
+	echo "Start without qmake: $(OUT)/RUN/run.sh [--memory 256M]"
+	echo "Build tools: $(RV64_GCC), $(RV64_LD), $(RV64_OBJCOPY), $(RV64_NM)"
+	echo "Sources: $(Q9_OS), $(Q9_TOOLS)"
+	echo "Output:  $(OUT)"
+
+all: zip
+
+boot:
+	rm -rf "$(WORK)" "$(OUT)/BOOT"
+	mkdir -p "$(WORK)/inc" "$(OUT)/BOOT"
+	sh -c 'cp "$(Q9_TOOLS)"/ports/common/include/*.h "$(WORK)/inc/"'
+	printf '#!/bin/sh\nexec %s -idirafter "%s" "$@"\n' "$(RV64_GCC)" "$(WORK)/inc" > "$(WORK)/cc"
+	chmod +x "$(WORK)/cc"
+	env PATH="$(LLVM_BIN):$PATH" Q9R_CC="$(WORK)/cc" Q9R_LD="$(RV64_LD)" Q9R_OBJCOPY="$(RV64_OBJCOPY)" Q9R_NM="$(RV64_NM)" Q9_TOOLS_ROOT="$(Q9_TOOLS)" sh "$(Q9_OS)/kernel/ports/riscv64/build.sh" "$(WORK)/b"
+	cp "$(WORK)/b/q9riscv64.elf" "$(OUT)/BOOT/"
+
+min: boot
+	rm -rf "$(OUT)/MEDIA/MIN"
+	mkdir -p "$(OUT)/MEDIA"
+	cp -R "$(WORK)/b/rootfs/DD" "$(OUT)/MEDIA/MIN"
+	sh -c 'cd "$(OUT)/BOOT" && for f in *; do if [ -e "$(OUT)/MEDIA/MIN/$f" ]; then echo "BOOT and MIN both hold $f" >&2; exit 1; fi; done'
+
+dist: min
+	rm -rf "$(OUT)/RUN"
+	mkdir -p "$(OUT)/RUN"
+	cp RUN/run.sh "$(OUT)/RUN/"
+	chmod +x "$(OUT)/RUN/run.sh"
+	cp DOC/README.md DOC/README_de.md DOC/INSTALL.md DOC/INSTALL_de.md "$(OUT)/"
+	sh -c 'cd "$(OUT)/BOOT" && find . -type f | LC_ALL=C sort | xargs shasum -a 256' > "$(OUT)/SHA256SUMS"
+	sh -c 'cd "$(OUT)/RUN" && find . -type f | LC_ALL=C sort | xargs shasum -a 256' >> "$(OUT)/SHA256SUMS"
+	sh -c 'cd "$(OUT)/MEDIA/MIN" && find . -type f | LC_ALL=C sort | xargs shasum -a 256' >> "$(OUT)/SHA256SUMS"
+	echo "port      $(PORT_ARCH)/$(PORT_CPU)/$(PORT_NAME)" > "$(OUT)/BUILD.txt"
+	echo "version   $(VERSION)" >> "$(OUT)/BUILD.txt"
+	date -u "+date      %Y-%m-%d %H:%M:%S UTC" >> "$(OUT)/BUILD.txt"
+	echo "Q9-OS     `git -C "$(Q9_OS)" describe --always --dirty`" >> "$(OUT)/BUILD.txt"
+	echo "Q9-Tools  `git -C "$(Q9_TOOLS)" describe --always --dirty`" >> "$(OUT)/BUILD.txt"
+	echo "Q9SDK     `git describe --always --dirty`" >> "$(OUT)/BUILD.txt"
+	echo "compiler  `$(RV64_GCC) --version | head -1`" >> "$(OUT)/BUILD.txt"
+
+zip: dist
+	mkdir -p "$(Q9_DIST)/ZIP"
+	rm -f "$(ZIP)"
+	sh -c 'cd "$(OUT)/BOOT" && zip -qrX "$(ZIP)" .'
+	sh -c 'cd "$(OUT)/RUN" && zip -qrX "$(ZIP)" .'
+	sh -c 'cd "$(OUT)/MEDIA/MIN" && zip -qrX "$(ZIP)" .'
+	sh -c 'cd "$(OUT)" && zip -qX "$(ZIP)" README.md README_de.md INSTALL.md INSTALL_de.md SHA256SUMS BUILD.txt'
+	echo "Built $(ZIP)"
+
+start:
+	sh -c 'test -x "$(OUT)/RUN/run.sh" || { echo "no distribution yet: qmake dist" >&2; exit 1; }'
+	sh "$(OUT)/RUN/run.sh"
+
+test:
+	sh -c 'test -x "$(OUT)/RUN/run.sh" || { echo "no distribution yet: qmake dist" >&2; exit 1; }'
+	rm -rf "$(WORK)/test"
+	mkdir -p "$(WORK)"
+	cp -R "$(OUT)" "$(WORK)/test"
+	python3 "$(Q9SDK)/tests/boot_dist.py" --check "dir /dd/CMDS=list" --check "mdir=init" --check "echo q9-boot-check=q9-boot-check" -- sh "$(WORK)/test/RUN/run.sh"
+	rm -rf "$(WORK)/test"
+
+clean:
+	rm -rf "$(WORK)" "$(OUT)"
+	rm -f "$(ZIP)"
