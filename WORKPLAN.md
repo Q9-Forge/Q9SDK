@@ -175,7 +175,8 @@ workstations follow from the blocks. Teensy 4.1 (Cortex-M7) is left out until an
 | ✅ | `q9emu`: one launcher for all emulators; lists the installed emulators without arguments | afoe | Q9SDK #83, Q9-Flux #13 (`--q9-info`) |
 | ✅ | `qmake release -DVERSION=x.y.z`: checks the ZIP files of `qmake all` against the version and the checkout, writes `RELEASE/<version>` (SHA256SUMS, NOTES.md); `-DRELEASE_MODE=draft` tags and creates a draft GitHub release in Q9SDK | afoe | Q9SDK (this PR) |
 | ✅ | BSP `68K/CB030`: own start-up code (Q9-Boot) instead of the Microware ROM, built with qr68k/ql68k `-r=FE000000` (q9sh 68k build, raw ROM output above `$80000000`, memory map); MIN layer, `media`, `run.sh`, `test` in Q9-Flux-68k | afoe | Q9-QCC #111, #112, #114, Q9-OS #114, #117, Q9-Boot #1, #2, Q9SDK (this PR) |
-| ⬜ | `68K/CB030` follow-ups: kernel_68k built with QCC instead of the Microware tool chain (needed by `boot`), DEV layer 68K, RAM size detection, boot from CF, test on the real board | afoe |  |
+| ✅ | `68K/CB030`: kernel_68k built with QCC instead of the Microware tool chain (`boot` without Wine/MWOS); full kernel regression 21/21 | afoe | Q9-QCC #115, #116, Q9-OS #119, Q9SDK (this PR) |
+| ⬜ | `68K/CB030` follow-ups: DEV layer 68K, RAM size detection, boot from CF, test on the real board; `ql68k` map output (then drop the reference tool chain from `kernel_68k`) | afoe |  |
 | ⬜ | BSP `ARM32/PIZERO` after `TGT-13`; TinyUSB fetched like ARM64 | afoe, Boisy | Q9-OS #113 |
 | ⬜ | Planned ports: `68K/68EN360/VINCULUM`, `68K/68000/TINY68K`, RV32 board, `X86/N100/RJ44` | afoe |  |
 
