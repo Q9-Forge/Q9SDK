@@ -11,7 +11,7 @@ included as a git submodule.
 | `Q9-QCC/` | `Q9-Forge/Q9-QCC` | C compiler and qmake |
 | `Q9-Tools/` | `Q9-Forge/Q9-Tools` | Q9 programs for the target system |
 | `Q9-Flux/` | `Q9-Forge/Q9-Flux` | emulator (built into `DEVTOOLS/`) |
-| `Q9-Boot/` | `Q9-Forge/Q9-Boot` | QBOOT boot code with its HAL (not added yet, the repository is private) |
+| `Q9-Boot/` | `Q9-Forge/Q9-Boot` | boot code: own CB030 boot ROM (private repository) |
 
 ## Setting up
 
@@ -45,4 +45,6 @@ commit and push work in a submodule before that.
 The workflow `.github/workflows/update-submodules.yml` moves every submodule
 to the latest `main` of its repository every hour and commits the new state
 to `Q9SDK`; it can also be started by hand in the Actions tab ("Run
-workflow"). Nobody has to update the SDK after a merge.
+workflow"). Nobody has to update the SDK after a merge. `Q9-Boot` is private,
+so the workflow skips it; after a merge there, move it by hand in a PR
+(`git update-index --cacheinfo 160000,<sha>,SRC/Q9-Boot`).

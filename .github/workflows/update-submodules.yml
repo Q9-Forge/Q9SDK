@@ -5,8 +5,10 @@
 #              hour and on demand (Actions tab, "Run workflow"); commits only when a submodule
 #              moved. Nobody has to bump the SDK by hand after a merge in Q9-OS, Q9-QCC, Q9-Tools
 #              or Q9-Flux.
+#              SRC/Q9-Boot is private: the workflow has no access to it and skips it; it is moved
+#              by hand (git update-index --cacheinfo 160000,<sha>,SRC/Q9-Boot in a PR).
 # Owner:       afoe / cla
-# Version:     0.11
+# Version:     0.12
 #
 # This file is part of the Q9-Forge repository. See https://github.com/Q9-Forge.
 #
@@ -16,6 +18,7 @@
 #---------+-----+--------------------------------------------------------------------------+------
 # 26-12-02| 0.10| Initial version                                                          | cla
 # 26-12-02| 0.11| Check out without recursion (third-party submodules of Q9-Flux)          | cla
+# 26-12-17| 0.12| Skip the private SRC/Q9-Boot (clone failed, nothing moved since 06:03)   | afoe
 #---------+-----+--------------------------------------------------------------------------+------
 name: Update SRC submodules
 
@@ -40,9 +43,15 @@ jobs:
           fetch-depth: 1
 
       # Only the repositories under SRC/, not their own third-party submodules
-      # (Q9-Flux brings two QEMU trees and tvision).
+      # (Q9-Flux brings two QEMU trees and tvision). Private ones are skipped.
       - name: Move the submodules to the latest main
-        run: git submodule update --init --remote
+        run: |
+          for path in $(git config -f .gitmodules --get-regexp '^submodule\..*\.path$' | awk '{ print $2 }'); do
+            case "$path" in
+              SRC/Q9-Boot) echo "$path: private, moved by hand"; continue ;;
+            esac
+            git submodule update --init --remote -- "$path"
+          done
 
       - name: Commit and push if anything moved
         run: |
