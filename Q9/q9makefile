@@ -7,7 +7,7 @@
 #              clean then also handle the SDK layer. qmake without a target lists the targets and
 #              the ports. release publishes the ZIP files of one version (DEVTOOLS/q9release.sh).
 # Owner:       afoe / cla
-# Version:     0.3
+# Version:     0.4
 #
 # Edition History:
 #   #  Date        Comments                                                         By
@@ -15,10 +15,11 @@
 #   1  2026-12-16  First version                                                    cla
 #   2  2026-12-16  SDK layer: sdk, and sdk in all, test, clean                      cla
 #   3  2026-12-17  release: check, RELEASE/<version>, tag and draft release           cla
+#   4  2026-12-17  Architecture 68K (port CB030)                                    cla
 #-------------------------------------------------------------------------------------------------
 
 [global]
-SUBDIRS = ARM64 RV64 X86 XTENSA
+SUBDIRS = 68K ARM64 RV64 X86 XTENSA
 
 # The SDK tree to pack (its HEAD and the commits of its submodules) and the output; each can be
 # overridden from the environment or with -D

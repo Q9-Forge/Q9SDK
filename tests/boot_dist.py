@@ -5,11 +5,14 @@
 # Description: Boot test of a distribution (DOC/05_ports.md): starts the given command (the
 #              start script RUN/run.sh of a port), waits for the shell prompt, runs check commands
 #              and stops the system with halt. Used by the target test of the BSPs.
-#              Usage: boot_dist.py [--prompt TEXT] [--timeout S] [--check COMMAND=TEXT]... -- CMD...
+#              Usage: boot_dist.py [--pty] [--prompt TEXT] [--timeout S] [--check COMMAND=TEXT]...
+#                     -- CMD...
+#              --pty gives the command a pseudo terminal instead of pipes (emulators that need a
+#              terminal, e.g. q9.exe).
 #              Without --check: "echo q9-boot-check" must print q9-boot-check, mdir must list init.
 #              Exit code 0 if every check passes, 1 otherwise, 2 on a usage error.
 # Owner:       afoe / cla
-# Version:     0.11
+# Version:     0.12
 #
 # This file is part of the Q9-Forge repository. See https://github.com/Q9-Forge.
 #
@@ -20,9 +23,11 @@
 # 26-12-16| 0.10| Initial version                                                          | cla
 # 26-12-16| 0.11| Command in its own process group; stop ends the whole group (emulator   | cla
 #         |     | and DriveWire server started by a start script)                          |
+# 26-12-17| 0.12| --pty: console through a pseudo terminal (q9.exe of the port CB030)     | cla
 #---------+-----+--------------------------------------------------------------------------+------
 import argparse
 import os
+import pty
 import select
 import signal
 import subprocess
@@ -34,20 +39,42 @@ HALT_GRACE_SECONDS = 2
 
 
 class Console:
-    """Serial console of the emulator: the stdin and stdout of the start command."""
+    """Serial console of the emulator: the stdin and stdout of the start command (pipes or a
+    pseudo terminal)."""
 
     #---------------------------------------------------------------------------------------------
     # Function:    __init__
-    # Description: Start the command with pipes for its console, in a process group of its own.
+    # Description: Start the command with pipes or a pseudo terminal for its console, in a
+    #              process group of its own.
     # Parameter:   list command                         start command and its arguments
     #              bytes prompt                         shell prompt
+    #              bool use_pty                         pseudo terminal instead of pipes
     # Return:      None
     #---------------------------------------------------------------------------------------------
-    def __init__(self, command, prompt):
+    def __init__(self, command, prompt, use_pty=False):
         self.prompt = prompt
         self.buffer = b''
-        self.process = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                                        stderr=subprocess.STDOUT, start_new_session=True)
+        if use_pty:
+            master, slave = pty.openpty()
+            self.process = subprocess.Popen(command, stdin=slave, stdout=slave, stderr=slave,
+                                            start_new_session=True)
+            os.close(slave)
+            self.read_fd = master
+            self.write_fd = master
+        else:
+            self.process = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                            stderr=subprocess.STDOUT, start_new_session=True)
+            self.read_fd = self.process.stdout.fileno()
+            self.write_fd = self.process.stdin.fileno()
+
+    #---------------------------------------------------------------------------------------------
+    # Function:    send
+    # Description: Write bytes to the console.
+    # Parameter:   bytes data                           bytes to send
+    # Return:      None
+    #---------------------------------------------------------------------------------------------
+    def send(self, data):
+        os.write(self.write_fd, data)
 
     #---------------------------------------------------------------------------------------------
     # Function:    wait_for
@@ -62,9 +89,12 @@ class Console:
         while time.time() < end:
             if self.buffer.find(marker, start) >= 0:
                 return True
-            ready, _, _ = select.select([self.process.stdout], [], [], 0.2)
+            ready, _, _ = select.select([self.read_fd], [], [], 0.2)
             if ready:
-                chunk = os.read(self.process.stdout.fileno(), 4096)
+                try:
+                    chunk = os.read(self.read_fd, 4096)
+                except OSError:             # pseudo terminal: the command has ended
+                    chunk = b''
                 if not chunk:
                     return False
                 self.buffer += chunk
@@ -79,8 +109,7 @@ class Console:
     #---------------------------------------------------------------------------------------------
     def run(self, command, timeout):
         start = len(self.buffer)
-        self.process.stdin.write(command.encode() + b'\r')
-        self.process.stdin.flush()
+        self.send(command.encode() + b'\r')
         completed = self.wait_for(self.prompt, start + len(command), timeout)
         text = self.buffer[start:].decode(errors='replace').replace('\r', '')
         return completed, text.split('\n', 1)[1] if '\n' in text else ''
@@ -93,8 +122,7 @@ class Console:
     #---------------------------------------------------------------------------------------------
     def stop(self):
         try:
-            self.process.stdin.write(b'halt\r')
-            self.process.stdin.flush()
+            self.send(b'halt\r')
         except OSError:
             pass
         time.sleep(HALT_GRACE_SECONDS)
@@ -115,6 +143,8 @@ class Console:
 #-------------------------------------------------------------------------------------------------
 def main():
     parser = argparse.ArgumentParser(description='Boot test of a Q9 distribution.')
+    parser.add_argument('--pty', action='store_true',
+                        help='console through a pseudo terminal instead of pipes')
     parser.add_argument('--prompt', default='q9$ ', help='shell prompt (default "q9$ ")')
     parser.add_argument('--timeout', type=float, default=90, help='seconds to reach the prompt')
     parser.add_argument('--check', action='append', metavar='COMMAND=TEXT',
@@ -128,7 +158,7 @@ def main():
         command, expected = item.rsplit('=', 1)
         checks.append((command, expected))
 
-    console = Console(args.command, args.prompt.encode())
+    console = Console(args.command, args.prompt.encode(), args.pty)
     failures = 0
     try:
         if not console.wait_for(console.prompt, 0, args.timeout):

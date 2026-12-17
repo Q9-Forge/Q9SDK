@@ -1,0 +1,139 @@
+#-------------------------------------------------------------------------------------------------
+# File:        q9makefile
+#
+# Description: BSP of the port 68K CB030 (MC68030 board of Bill Shen; Q9-Flux-68k emulates it).
+#              Describes the machine and builds its distribution into $(Q9_DIST)/68K/CB030 from the
+#              sources in Q9-Boot, Q9-OS, Q9-QCC and Q9-Tools: the boot ROM q9rom.bin (own start
+#              code of Q9-Boot plus the Q9 modules), the MIN layer and the CompactFlash disk
+#              disk.img (target media). Holds no source code (DOC/05_ports.md). Run qmake without
+#              a target for the list of targets.
+#              The 68k kernel is still built with the Microware tool chain under Wine
+#              (Q9-OS kernel/kernel_68k/build.sh, environment MWOS); boot needs it.
+# Owner:       afoe / cla
+# Version:     0.1
+#
+# Edition History:
+#   #  Date        Comments                                                         By
+#   -- ----------  ---------------------------------------------------------------  ---
+#   1  2026-12-17  First BSP: boot, min, media, dist, zip, start, test              cla
+#-------------------------------------------------------------------------------------------------
+
+[global]
+# Description of the machine
+PORT_ARCH = 68K
+PORT_CPU = 68030
+PORT_NAME = CB030
+PORT_KIND = board
+PORT_BOOT = boot ROM q9rom.bin (512 KB flash at $FE000000): start code of Q9-Boot, then kernel and boot modules, copied to RAM at boot
+PORT_CONSOLE = DUART MC68681 port A, 19200 8N1
+PORT_DRIVE = /dd (CompactFlash, RBF with 512-byte sectors; qata, descriptors dd and c0)
+PORT_MODULES = Q9-OS tools/image/68k/mk_full_image.sh (kernel, init, os9p2, ioman, scf, rbf, pipeman, sc68681, qata, null, term, pipe, nil, dd, c0, sysgo)
+PORT_OPTIONS = run.sh --readonly
+PORT_EMULATOR = q9.exe
+PORT_EMULATOR_ARGS = --rom q9rom.bin --cf disk.img
+PORT_ADDONS = flux
+PORT_REQUIRES = Microware tool chain under Wine for the kernel build (MWOS), until kernel_68k builds with QCC
+
+# Sources, tools and output; each can be overridden from the environment or with -D
+Q9_BOOT = $(Q9SDK)/SRC/Q9-Boot
+Q9_OS = $(Q9SDK)/SRC/Q9-OS
+Q9_QCC = $(Q9SDK)/SRC/Q9-QCC
+Q9_TOOLS = $(Q9SDK)/SRC/Q9-Tools
+Q9_DIST = $(Q9SDK)/../Q9-Dist
+VERSION = dev
+HOST = MACOS_ARM64
+QMAKE = $(Q9SDK)/DEVTOOLS/$(HOST)/BIN/qmake
+RBF = $(Q9_TOOLS)/DEVELOPMENT/rbf/rbf
+DISK_SIZE = 32M
+BOOT_DIST = $(Q9SDK)/tests/boot_dist.py
+# development prints memory traces on the console; the distribution takes atomic
+KERNEL_VARIANT = atomic
+
+WORK = $(Q9_DIST)/.work/68K/CB030
+OUT = $(Q9_DIST)/68K/CB030
+ZIP = $(Q9_DIST)/ZIP/q9-68k-cb030-min-$(VERSION).zip
+INTERACTIVE = start
+
+help:
+	echo "Port $(PORT_ARCH)/$(PORT_CPU)/$(PORT_NAME) ($(PORT_KIND), emulator $(PORT_EMULATOR))"
+	echo "  qmake boot     boot ROM q9rom.bin: start code (Q9-Boot) + kernel and boot modules (Q9-OS)"
+	echo "                 needs the Microware tool chain for the kernel (MWOS, Wine)"
+	echo "  qmake min      MIN layer: /dd with CMDS (no compiler), SYS (startup, password, motd, MAN)"
+	echo "  qmake media    CompactFlash disk disk.img ($(DISK_SIZE)) from the MIN layer"
+	echo "  qmake dist     distribution: ROM + MIN + disk + RUN/run.sh + README, INSTALL, SHA256SUMS, BUILD.txt"
+	echo "  qmake zip      q9-68k-cb030-min-$(VERSION).zip (/dd root with q9rom.bin, disk.img and run.sh)"
+	echo "  qmake all      dist + zip"
+	echo "  qmake start    start the distribution in Q9-Flux-68k (Ctrl-] ends it)"
+	echo "  qmake test     boot a copy of the distribution in Q9-Flux-68k and check it"
+	echo "  qmake clean"
+	echo "Start without qmake: $(OUT)/RUN/run.sh [--readonly]"
+	echo "Sources: $(Q9_BOOT), $(Q9_OS), $(Q9_QCC), $(Q9_TOOLS)"
+	echo "Output:  $(OUT)"
+
+all: zip
+
+boot:
+	rm -rf "$(WORK)" "$(OUT)/BOOT"
+	mkdir -p "$(WORK)" "$(OUT)/BOOT"
+	make -C "$(Q9_BOOT)" rom-cb030 Q9SDK="$(Q9SDK)"
+	sh -c 'cd "$(Q9_QCC)/Q9-QCLIB/68k" && "$(QMAKE)" -P ACA all'
+	env Q9_ROM_IMAGE="$(Q9_BOOT)/build/q9boot_cb030.bin" Q9_QCC="$(Q9_QCC)" Q9_TOOLS="$(Q9_TOOLS)" Q9M_KERNEL_VARIANT="$(KERNEL_VARIANT)" bash "$(Q9_OS)/tools/image/68k/mk_full_image.sh" "$(WORK)/img"
+	cp "$(WORK)/img/q9rom.bin" "$(OUT)/BOOT/"
+
+min: boot
+	rm -rf "$(OUT)/MEDIA/MIN"
+	mkdir -p "$(OUT)/MEDIA"
+	cp -R "$(WORK)/img/DD" "$(OUT)/MEDIA/MIN"
+	rm -rf "$(OUT)/MEDIA/MIN/DEFS" "$(OUT)/MEDIA/MIN/LIBS" "$(OUT)/MEDIA/MIN/CMDS_QCC"
+	sh -c 'cd "$(OUT)/MEDIA/MIN" && rm -f SYS/qcc.conf SYS/qmake.conf CMDS/qcc CMDS/qcpp CMDS/qcir CMDS/qir68k CMDS/qo68k CMDS/qost CMDS/qr68k CMDS/ql68k CMDS/qlib CMDS/qmake'
+	sh -c 'cd "$(OUT)/BOOT" && for f in *; do if [ -e "$(OUT)/MEDIA/MIN/$f" ]; then echo "BOOT and MIN both hold $f" >&2; exit 1; fi; done'
+
+media: min
+	rm -f "$(OUT)/MEDIA/disk.img"
+	python3 "$(RBF)" create "$(OUT)/MEDIA/disk.img" --format os9-68k --sector-size 512 --size "$(DISK_SIZE)" --label Q9CB030 --tree "$(OUT)/MEDIA/MIN"
+
+dist: media
+	rm -rf "$(OUT)/RUN"
+	mkdir -p "$(OUT)/RUN"
+	cp RUN/run.sh "$(OUT)/RUN/"
+	chmod +x "$(OUT)/RUN/run.sh"
+	cp DOC/README.md DOC/README_de.md DOC/INSTALL.md DOC/INSTALL_de.md "$(OUT)/"
+	sh -c 'cd "$(OUT)/BOOT" && find . -type f | LC_ALL=C sort | xargs shasum -a 256' > "$(OUT)/SHA256SUMS"
+	sh -c 'cd "$(OUT)/RUN" && find . -type f | LC_ALL=C sort | xargs shasum -a 256' >> "$(OUT)/SHA256SUMS"
+	sh -c 'cd "$(OUT)/MEDIA" && shasum -a 256 ./disk.img' >> "$(OUT)/SHA256SUMS"
+	sh -c 'cd "$(OUT)/MEDIA/MIN" && find . -type f | LC_ALL=C sort | xargs shasum -a 256' >> "$(OUT)/SHA256SUMS"
+	echo "port      $(PORT_ARCH)/$(PORT_CPU)/$(PORT_NAME)" > "$(OUT)/BUILD.txt"
+	echo "version   $(VERSION)" >> "$(OUT)/BUILD.txt"
+	date -u "+date      %Y-%m-%d %H:%M:%S UTC" >> "$(OUT)/BUILD.txt"
+	echo "kernel    $(KERNEL_VARIANT)" >> "$(OUT)/BUILD.txt"
+	echo "Q9-Boot   `git -C "$(Q9_BOOT)" describe --always --dirty`" >> "$(OUT)/BUILD.txt"
+	echo "Q9-OS     `git -C "$(Q9_OS)" describe --always --dirty`" >> "$(OUT)/BUILD.txt"
+	echo "Q9-QCC    `git -C "$(Q9_QCC)" describe --always --dirty`" >> "$(OUT)/BUILD.txt"
+	echo "Q9-Tools  `git -C "$(Q9_TOOLS)" describe --always --dirty`" >> "$(OUT)/BUILD.txt"
+	echo "Q9SDK     `git describe --always --dirty`" >> "$(OUT)/BUILD.txt"
+
+zip: dist
+	mkdir -p "$(Q9_DIST)/ZIP"
+	rm -f "$(ZIP)"
+	sh -c 'cd "$(OUT)/BOOT" && zip -qrX "$(ZIP)" .'
+	sh -c 'cd "$(OUT)/RUN" && zip -qrX "$(ZIP)" .'
+	sh -c 'cd "$(OUT)/MEDIA" && zip -qX "$(ZIP)" disk.img'
+	sh -c 'cd "$(OUT)/MEDIA/MIN" && zip -qrX "$(ZIP)" .'
+	sh -c 'cd "$(OUT)" && zip -qX "$(ZIP)" README.md README_de.md INSTALL.md INSTALL_de.md SHA256SUMS BUILD.txt'
+	echo "Built $(ZIP)"
+
+start:
+	sh -c 'test -x "$(OUT)/RUN/run.sh" || { echo "no distribution yet: qmake dist" >&2; exit 1; }'
+	sh "$(OUT)/RUN/run.sh"
+
+test:
+	sh -c 'test -x "$(OUT)/RUN/run.sh" || { echo "no distribution yet: qmake dist" >&2; exit 1; }'
+	rm -rf "$(WORK)/test"
+	mkdir -p "$(WORK)"
+	cp -R "$(OUT)" "$(WORK)/test"
+	python3 "$(BOOT_DIST)" --pty --prompt "$ " --timeout 90 --check "dir /dd/CMDS=list" --check "mdir=sc68681" --check "list /dd/SYS/password=super" --check "echo q9-boot-check=q9-boot-check" -- sh "$(WORK)/test/RUN/run.sh"
+	rm -rf "$(WORK)/test"
+
+clean:
+	rm -rf "$(WORK)" "$(OUT)"
+	rm -f "$(ZIP)"

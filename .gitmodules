@@ -24,3 +24,7 @@
 	path = SRC/DriveWire
 	url = ../DriveWire.git
 	branch = main
+[submodule "SRC/Q9-Boot"]
+	path = SRC/Q9-Boot
+	url = ../Q9-Boot.git
+	branch = main

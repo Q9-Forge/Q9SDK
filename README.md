@@ -14,6 +14,7 @@ The parts are Git submodules under `SRC/`:
 | `SRC/Q9-Flux` | Flux |
 | `SRC/Q9-Games` | games, interpreters and packaging tools for the Raspberry Pi Zero, Pi 400 and x86 PCs |
 | `SRC/DriveWire` | DriveWire host (server for DriveWire drives), fork of DrPitre/DriveWire by Boisy Pitre |
+| `SRC/Q9-Boot` | boot ROMs (start code of the CB030 boot ROM) |
 
 Clone with `git clone --recurse-submodules`; in an existing clone run
 `git submodule update --init`.
