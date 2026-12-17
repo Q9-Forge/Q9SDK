@@ -7,7 +7,7 @@
 #              the profiles in configs/ and the package plan per host. Runs without a terminal.
 #              Usage: python3 installer/test_install.py
 # Owner:       afoe
-# Version:     0.5
+# Version:     0.6
 #
 # Edition History:
 #   #  Date        Comments                                                         By
@@ -17,6 +17,7 @@
 #   3  2026-12-17  Q9_INSTALL_HOST/Q9_INSTALL_CONFIG apart from q9env.sh            afoe
 #   4  2026-12-18  env: start file per shell, settings, enter twice, remove         afoe
 #   5  2026-12-18  Help text on every line, a comment atop every menu, key hints     afoe
+#   6  2026-12-18  Development computers: native always, prepared ones; comment width afoe
 #-------------------------------------------------------------------------------------------------
 import os
 import shutil
@@ -36,6 +37,7 @@ import q9config  # noqa: E402
 def menu(host, *settings):
     """The menu for a host with some CONFIG_ settings applied (like a defconfig)."""
     os.environ['Q9_INSTALL_HOST'] = host
+    os.environ['Q9_INSTALL_HOST_NAME'] = q9config.HOST_NAMES.get(host, host)
     kconf = kconfiglib.Kconfig(str(HERE / 'Kconfig'), warn_to_stderr=False)
     with tempfile.NamedTemporaryFile('w', suffix='.config', delete=False) as f:
         f.write('\n'.join(settings) + '\n')
@@ -69,6 +71,10 @@ class InstallerMenuTest(unittest.TestCase):
                 self.assertEqual(node.list.item, kconfiglib.COMMENT, node.prompt[0])
             node = node.next
         self.assertEqual(kconf.top_node.list.item, kconfiglib.COMMENT)
+        # comments fit an 80 column terminal ("*** " + text + " ***", indented in menus)
+        for node in kconf.node_iter():
+            if node.item == kconfiglib.COMMENT:
+                self.assertLessEqual(len(node.prompt[0]), 66, node.prompt[0])
 
     def test_q9menu_key_hints(self):
         sys.path.insert(0, str(HERE))
@@ -78,7 +84,30 @@ class InstallerMenuTest(unittest.TestCase):
 
     def test_host_defaults_to_the_detected_one(self):
         for host in q9config.HOSTS:
-            self.assertTrue(on(menu(host), 'HOST_' + host), host)
+            kconf = menu(host)
+            self.assertTrue(on(kconf, 'HOST_' + host), host)
+            self.assertEqual(q9config.host(kconf), host)
+            # this computer cannot be switched off; the others are offered, not ticked
+            self.assertEqual(kconf.syms['HOST_' + host].visibility, 0)
+            for other in q9config.HOSTS:
+                if other != host:
+                    self.assertFalse(on(kconf, 'HOST_' + other))
+                    self.assertEqual(kconf.syms['HOST_' + other].visibility, 2)
+
+    def test_prepared_hosts(self):
+        kconf = menu('MACOS_ARM64', 'CONFIG_HOST_LINUX_X86_64=y', 'CONFIG_HOST_WINDOWS=y',
+                     '# CONFIG_HOST_MACOS_ARM64 is not set')
+        self.assertEqual(q9config.host(kconf), 'MACOS_ARM64')
+        self.assertTrue(on(kconf, 'HOST_MACOS_ARM64'))
+        self.assertEqual(q9config.prepared_hosts(kconf), ['LINUX_X86_64', 'WINDOWS'])
+        steps = q9config.plan(kconf)
+        self.assertIn(('prepare', 'LINUX_X86_64'), steps)
+        # packages and cross systems still follow this computer only
+        self.assertEqual(dict(steps)['host'], 'MACOS_ARM64')
+        # the same .config on Linux: Linux is native there, the Mac is prepared
+        linux = menu('LINUX_X86_64', 'CONFIG_HOST_LINUX_X86_64=y', 'CONFIG_HOST_MACOS_ARM64=y')
+        self.assertEqual(q9config.host(linux), 'LINUX_X86_64')
+        self.assertEqual(q9config.prepared_hosts(linux), ['MACOS_ARM64'])
 
     def test_try_offers_no_tools(self):
         kconf = menu('MACOS_ARM64', 'CONFIG_LEVEL_TRY=y', 'CONFIG_TARGET_PIZERO=y',
@@ -149,7 +178,7 @@ class InstallerMenuTest(unittest.TestCase):
                                     str(profile)], check=True, capture_output=True, env=env)
                     out = subprocess.run([sys.executable, str(HERE / 'q9config.py'), 'summary'],
                                          check=True, capture_output=True, text=True, env=env)
-                    self.assertIn('Host system:   MACOS_ARM64', out.stdout)
+                    self.assertIn('This computer: macOS, Apple silicon (native)', out.stdout)
                     self.assertIn('Targets:', out.stdout)
 
     def test_q9install_script(self):

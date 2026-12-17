@@ -77,13 +77,14 @@ Already there:
 
 ## 4. Menu (Kconfig)
 
-Agreed with Andreas on 2026-12-17: first the host system (preset to the detected one), then
+Agreed with Andreas on 2026-12-17: first the development computers (this one detected
+and native, others by choice; changed on 2026-12-18), then
 the level, the targets with their emulator, the cross systems – only those with a suitable
 compiler on this host – and optionally the Microware compilers.
 
 ```
 Q9 installation
-├── Host system          (preset to the detected one, e.g. macOS arm64)
+├── Development computers (this one "native", always included; others "prepared for")
 │     ( ) macOS arm64  ( ) macOS x86_64  ( ) Linux x86_64  ( ) Linux arm64  ( ) Windows
 │
 ├── Level
@@ -185,8 +186,11 @@ Without the SDK, `run.sh` looks for the emulators in `EMU/` (it does so today).
    are not shipped but fetched while installing; the menu shows the license where it differs
    from MIT.
 8. **Windows:** `q9env.ps1` exists; an installer for Windows is a separate later step.
-9. **Host system:** settled – asked first, preset to the detected one; then only cross
-   systems with a compiler available on this host.
+9. **Development computers:** settled (2026-12-18) – multiple choice. This computer is
+   detected, marked "native" and always included; others ("prepared for …", not "cross",
+   which means the target systems) get their Q9 tools in `DEVTOOLS/<computer>/BIN`, so that
+   a shared SDK works there too. Packages, emulators and cross compilers are set up for
+   this computer only; cross systems appear only with a compiler available here.
 10. **Emulators in flux:** X86, RV64 and ESP32 run on the system QEMU today (Homebrew or
     Espressif). For "install the emulator" without Homebrew, add them to flux step by step.
 11. **Microware:** settled – not installed; only the path (native cc or XCC) is asked for and

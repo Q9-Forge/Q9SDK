@@ -1,7 +1,8 @@
 # Q9 installer menu (Kconfig, read with Kconfiglib). DOC/07_installer_de.md.
-# Order agreed on 2026-12-17: host system, level, targets (each with emulator),
+# Order agreed on 2026-12-17: development computers (this one native, others prepared), level, targets (each with emulator),
 # cross systems (only those with a compiler on the host), Q9 native, Microware path, extras.
-# q9install.sh sets Q9_INSTALL_HOST to the detected host before it starts the menu.
+# q9install.sh sets Q9_INSTALL_HOST (and Q9_INSTALL_HOST_NAME) to the detected computer
+# before it starts the menu.
 # Every line has a help text ([?] in the menu); every menu starts with a comment that says
 # what it is for (test_install.py checks both).
 
@@ -9,55 +10,91 @@ mainmenu "Q9 installation"
 
 comment "Choose what to install. [?] explains the selected line."
 
-choice HOST
-	prompt "Host system (detected: $(Q9_INSTALL_HOST))"
-	default HOST_MACOS_ARM64 if "$(Q9_INSTALL_HOST)" = "MACOS_ARM64"
-	default HOST_MACOS_X86_64 if "$(Q9_INSTALL_HOST)" = "MACOS_X86_64"
-	default HOST_LINUX_X86_64 if "$(Q9_INSTALL_HOST)" = "LINUX_X86_64"
-	default HOST_LINUX_ARM64 if "$(Q9_INSTALL_HOST)" = "LINUX_ARM64"
-	default HOST_WINDOWS if "$(Q9_INSTALL_HOST)" = "WINDOWS"
-	help
-	  The computer you work on with Q9. It is detected when the installer
-	  starts; change it only to prepare an installation for another
-	  computer. It decides which packages are used (Homebrew on macOS, apt
-	  on Debian/Ubuntu) and which emulators come ready-made.
+menu "Development computers"
+
+comment "Which computers will work with this SDK?"
+comment "This one always; ticked ones get their Q9 tools as well."
+comment "This computer (native): $(Q9_INSTALL_HOST_NAME)"
+comment "Prepared for, in addition:"
 
 config HOST_MACOS_ARM64
-	bool "macOS, Apple silicon"
+	bool "macOS, Apple silicon" if !HOST_IS_MACOS_ARM64
+	default HOST_IS_MACOS_ARM64
 	help
 	  A Mac with an M processor. Ready-made emulators (Q9-Flux) exist for it.
+	  This computer is always included (native); another one gets the Q9
+	  tools built for it, so that the SDK can be shared (for example on an
+	  external disk) and used there too.
+
 config HOST_MACOS_X86_64
-	bool "macOS, Intel"
+	bool "macOS, Intel" if !HOST_IS_MACOS_X86_64
+	default HOST_IS_MACOS_X86_64
 	help
 	  A Mac with an Intel processor. Emulators are built from the sources.
+	  This computer is always included (native); another one gets the Q9
+	  tools built for it, so that the SDK can be shared (for example on an
+	  external disk) and used there too.
+
 config HOST_LINUX_X86_64
-	bool "Linux x86_64"
+	bool "Linux x86_64" if !HOST_IS_LINUX_X86_64
+	default HOST_IS_LINUX_X86_64
 	help
 	  A PC with Linux, also Linux in WSL on Windows. Packages come from the
 	  package manager (apt, dnf ...); emulators are built from the sources.
+	  This computer is always included (native); another one gets the Q9
+	  tools built for it, so that the SDK can be shared (for example on an
+	  external disk) and used there too.
+
 config HOST_LINUX_ARM64
-	bool "Linux arm64"
+	bool "Linux arm64" if !HOST_IS_LINUX_ARM64
+	default HOST_IS_LINUX_ARM64
 	help
 	  Linux on ARM, e.g. a Raspberry Pi 4/5 or Linux on an ARM server.
 	  Emulators are built from the sources.
+	  This computer is always included (native); another one gets the Q9
+	  tools built for it, so that the SDK can be shared (for example on an
+	  external disk) and used there too.
+
 config HOST_WINDOWS
-	bool "Windows"
+	bool "Windows" if !HOST_IS_WINDOWS
+	default HOST_IS_WINDOWS
 	help
 	  Windows itself (Git Bash, MSYS). Not finished yet: for now, use
 	  Linux in WSL and choose "Linux x86_64".
-endchoice
+	  This computer is always included (native); another one gets the Q9
+	  tools built for it, so that the SDK can be shared (for example on an
+	  external disk) and used there too.
 
-config HOST_MACOS
+endmenu
+
+# The computer the installer runs on (detected by q9install.sh), and its family. Packages,
+# emulators and cross compilers are set up for this one only.
+config HOST_IS_MACOS_ARM64
 	bool
-	default y if HOST_MACOS_ARM64 || HOST_MACOS_X86_64
-config HOST_LINUX
+	default y if "$(Q9_INSTALL_HOST)" = "MACOS_ARM64"
+config HOST_IS_MACOS_X86_64
 	bool
-	default y if HOST_LINUX_X86_64 || HOST_LINUX_ARM64
+	default y if "$(Q9_INSTALL_HOST)" = "MACOS_X86_64"
+config HOST_IS_LINUX_X86_64
+	bool
+	default y if "$(Q9_INSTALL_HOST)" = "LINUX_X86_64"
+config HOST_IS_LINUX_ARM64
+	bool
+	default y if "$(Q9_INSTALL_HOST)" = "LINUX_ARM64"
+config HOST_IS_WINDOWS
+	bool
+	default y if "$(Q9_INSTALL_HOST)" = "WINDOWS"
+config HOST_IS_MACOS
+	bool
+	default y if HOST_IS_MACOS_ARM64 || HOST_IS_MACOS_X86_64
+config HOST_IS_LINUX
+	bool
+	default y if HOST_IS_LINUX_X86_64 || HOST_IS_LINUX_ARM64
 
 # Ready-made Q9-Flux packages exist only for these hosts so far (DOC/07_installer_de.md, 6.5).
 config HOST_HAS_FLUX_PACKAGE
 	bool
-	default y if HOST_MACOS_ARM64
+	default y if HOST_IS_MACOS_ARM64
 
 choice LEVEL
 	prompt "What do you want?"
@@ -176,7 +213,7 @@ if TARGET_X86_PC
 config X86_PC_EMULATOR
 	bool "Install the emulator (QEMU i386 of the system)"
 	default y
-	depends on !HOST_WINDOWS
+	depends on !HOST_IS_WINDOWS
 	help
 	  QEMU of the system (Homebrew/apt, qemu-system-i386) starts the PC
 	  image.
@@ -190,7 +227,7 @@ if TARGET_RV64_VIRT
 config RV64_VIRT_EMULATOR
 	bool "Install the emulator (QEMU riscv64 of the system)"
 	default y
-	depends on !HOST_WINDOWS
+	depends on !HOST_IS_WINDOWS
 	help
 	  QEMU of the system (qemu-system-riscv64) starts the RV64 image.
 endif
@@ -204,7 +241,7 @@ if TARGET_ESP32
 config ESP32_EMULATOR
 	bool "Install the emulator (QEMU of Espressif)"
 	default y
-	depends on HOST_MACOS || HOST_LINUX
+	depends on HOST_IS_MACOS || HOST_IS_LINUX
 	help
 	  The QEMU of Espressif (qemu-system-xtensa) starts the ESP32 image; the
 	  QEMU of Homebrew/apt cannot.
@@ -215,7 +252,7 @@ endmenu
 menu "Cross systems (on the host, for the chosen targets)"
 	visible if LEVEL_BUILD
 
-comment "Compilers on this computer that build programs for the chosen targets."
+comment "Compilers here that build programs for the chosen targets."
 comment "Only those that exist for this computer are listed."
 
 config CROSS_68K
@@ -258,7 +295,7 @@ config CROSS_RV64
 config CROSS_XTENSA
 	bool "XTENSA (Espressif toolchain)"
 	default y
-	depends on LEVEL_BUILD && TARGET_ESP32 && (HOST_MACOS || HOST_LINUX)
+	depends on LEVEL_BUILD && TARGET_ESP32 && (HOST_IS_MACOS || HOST_IS_LINUX)
 	help
 	  The Xtensa compiler of Espressif (xtensa-esp32-elf-gcc); installed by
 	  hand with ESP-IDF, the installer only checks for it.

@@ -25,7 +25,7 @@ python3 installer/test_install.py
 
 | File | Purpose |
 |---|---|
-| `Kconfig` | the menu, every line with a help text (`?`), every section with a sentence on top: host system (detected), level, targets with emulator, cross systems, Q9 native, Microware path, extras, settings |
+| `Kconfig` | the menu, every line with a help text (`?`), every section with a sentence on top: development computers (this one native, others prepared), level, targets with emulator, cross systems, Q9 native, Microware path, extras, settings |
 | `q9menu.py` | starts the menu (Kconfiglib menuconfig) with key hints in plain words |
 | `q9config.py` | applies a profile, prints the summary and the plan; holds the table of packages per cross system and host |
 | `configs/` | profiles: `try_all`, `dev_arm`, `sdk` |
