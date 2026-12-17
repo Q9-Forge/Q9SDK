@@ -247,8 +247,9 @@ auf jeder Ebene schnell zurechtfindet.
 `start` startet die Distribution im Emulator, direkt am Terminal. Dafür nennt
 das BSP das Ziel in der Variable `INTERACTIVE`; das braucht qmake 0.31, sonst
 würde qmake die Ausgabe mitschneiden. `test` startet eine Kopie der
-Distribution ohne Bediener und prüft sie mit `tests/boot_dist.py` (Prompt und
-ein paar Befehle). Ports ohne Emulator überspringen den Test; `qmake test` in
+Distribution ohne Bediener und prüft sie mit `tests/boot_dist.py` (Prompt, ein paar
+Befehle und mit `--boot-text` Text, den die Bootausgabe enthalten muss, etwa woher
+das Boot-ROM das System geladen hat). Ports ohne Emulator überspringen den Test; `qmake test` in
 `Q9/` prüft so alle Ports, die sich prüfen lassen.
 
 | Ebene | Makefile | Ziele |
@@ -294,7 +295,7 @@ Modulformat wechselt dafür zu RWPI.
 
 | ARCH | Prozessortyp | Port | Art | Schichten | Stand |
 |---|---|---|---|---|---|
-| `68K` | `68030` | `CB030` | Board (auch Q9-Flux) | MIN, DEV | BSP (MIN), DEV-Schicht von 68K, in Q9-Flux-68k getestet (natives qcc); eigenes Boot-ROM (Q9-Boot); Kernel mit QCC gebaut |
+| `68K` | `68030` | `CB030` | Board (auch Q9-Flux) | MIN, DEV | BSP (MIN), DEV-Schicht von 68K, in Q9-Flux-68k getestet (natives qcc); eigenes Boot-ROM (Q9-Boot), bootet die Bootdatei `/dd/OS9Boot` von der CompactFlash; Kernel mit QCC gebaut |
 | `68K` | ? | `ATARI` | Board | MIN, DEV | geplant, Modell offen |
 | `68K` | `68030` | `MVME147` | Board | MIN, DEV | geplant |
 | `X86` | `386` | `PC` | Board (PC mit Legacy-BIOS, auch QEMU `pc`) | MIN | BSP, in QEMU getestet |

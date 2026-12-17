@@ -9,13 +9,14 @@
 #              tools/image/68k/mk_full_image.sh): its /dd tree holds MIN and DEV, the port keeps
 #              MIN, dev takes the rest. qmake without a target lists the targets and the ports.
 # Owner:       afoe / cla
-# Version:     0.2
+# Version:     0.3
 #
 # Edition History:
 #   #  Date        Comments                                                         By
 #   -- ----------  ---------------------------------------------------------------  ---
 #   1  2026-12-17  First version                                                    cla
 #   2  2026-12-17  DEV layer: dev, and dev in all, test, clean                      cla
+#   3  2026-12-17  test: the rebuilt disk keeps the boot file /dd/OS9Boot           cla
 #-------------------------------------------------------------------------------------------------
 
 [global]
@@ -79,7 +80,7 @@ test:
 	sh -c 'if [ -x "$(PORT_OUT)/RUN/run.sh" ] && [ -x "$(DEV_OUT)/CMDS/qcc" ]; then rm -f "$(DEV_WORK)/skip"; else touch "$(DEV_WORK)/skip"; echo "DEV test skipped: needs qmake dist in PORTS/68030/CB030 and qmake dev"; fi'
 	sh -c '[ -f "$(DEV_WORK)/skip" ] || { rm -rf "$(DEV_WORK)/test" && cp -R "$(PORT_OUT)" "$(DEV_WORK)/test" && cp -R "$(DEV_OUT)/." "$(DEV_WORK)/test/MEDIA/MIN/" && rm -f "$(DEV_WORK)/test/MEDIA/MIN/DEV-BUILD.txt" "$(DEV_WORK)/test/MEDIA/MIN/DEV-SHA256SUMS"; }'
 	sh -c '[ -f "$(DEV_WORK)/skip" ] || printf "#include <stdio.h>\r\rint main(void)\r{\r    puts(\"hello from native qcc\");\r    return 0;\r}\r" > "$(DEV_WORK)/test/MEDIA/MIN/hello.c"'
-	sh -c '[ -f "$(DEV_WORK)/skip" ] || { rm -f "$(DEV_WORK)/test/MEDIA/disk.img" && python3 "$(RBF)" create "$(DEV_WORK)/test/MEDIA/disk.img" --format os9-68k --sector-size 512 --size "$(DISK_SIZE)" --label Q9CB030 --tree "$(DEV_WORK)/test/MEDIA/MIN" > /dev/null; }'
+	sh -c '[ -f "$(DEV_WORK)/skip" ] || { B=; if [ -f "$(DEV_WORK)/test/MEDIA/MIN/OS9Boot" ]; then B=OS9Boot; fi; rm -f "$(DEV_WORK)/test/MEDIA/disk.img" && python3 "$(RBF)" create "$(DEV_WORK)/test/MEDIA/disk.img" --format os9-68k --sector-size 512 --size "$(DISK_SIZE)" --label Q9CB030 --tree "$(DEV_WORK)/test/MEDIA/MIN" ${B:+--boot "$B"} > /dev/null; }'
 	sh -c '[ -f "$(DEV_WORK)/skip" ] || python3 "$(BOOT_DIST)" --pty --prompt "$ " --timeout 90 --check-timeout "$(COMPILE_TIMEOUT)" --check "qcc -o /dd/CMDS_QCC/hello /dd/hello.c=hello" --check "/dd/CMDS_QCC/hello=hello from native qcc" --check "qmake -?=Usage" -- sh "$(DEV_WORK)/test/RUN/run.sh"'
 	rm -rf "$(DEV_WORK)/test" "$(DEV_WORK)/skip"
 
