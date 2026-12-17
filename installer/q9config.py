@@ -7,15 +7,19 @@
 #              q9config.py defconfig FILE   apply a profile (configs/*) and write the .config
 #              q9config.py summary          print the choice and what the installer will set up
 #              q9config.py plan             the same as machine-readable lines (KIND VALUE)
+#              q9config.py env [--remove]   enter the environment: q9env.sh in the start file
+#                                           of the login shell, settings of the choice in
+#                                           ~/.config/q9/env.sh (each a marked block only)
 #              The table PACKAGES says which packages a cross system or emulator needs on each
 #              host; the menu offers a cross system only where this table has an entry.
 # Owner:       afoe
-# Version:     0.1
+# Version:     0.2
 #
 # Edition History:
 #   #  Date        Comments                                                         By
 #   -- ----------  ---------------------------------------------------------------  ---
 #   1  2026-12-17  First version: defconfig, summary, plan                          afoe
+#   2  2026-12-18  env: q9env.sh in the shell start file, settings in env.sh         afoe
 #-------------------------------------------------------------------------------------------------
 import os
 import sys
@@ -100,6 +104,112 @@ def packages(name, host_name):
     result = list(table.get(host_name, table.get(family, table.get('*', []))))
     result += [p for p in table.get('+', []) if p not in result]
     return result
+
+
+#-------------------------------------------------------------------------------------------------
+# Environment: q9install.sh enters q9env.sh into the start file of the login shell, so that
+# every new shell has Q9SDK and the tools in PATH. Settings that follow from the choice (llvm
+# of Homebrew, the Microware path) go to ~/.config/q9/env.sh, which q9env.sh reads. Both
+# files get one marked block; everything else in them stays as it is.
+#-------------------------------------------------------------------------------------------------
+BLOCK_BEGIN = '# >>> Q9 installer >>>'
+BLOCK_END = '# <<< Q9 installer <<<'
+BREW_LLVM = ['CROSS_ARM64', 'CROSS_X86', 'CROSS_RV64']
+
+
+def shell_start_file(home, shell, system):
+    """The start file an interactive shell reads: zsh .zshrc, bash .bashrc (.bash_profile on
+    macOS, whose Terminal starts login shells), else .profile."""
+    name = os.path.basename(shell or '')
+    if name == 'zsh':
+        return Path(home, '.zshrc')
+    if name == 'bash':
+        return Path(home, '.bash_profile' if system == 'Darwin' else '.bashrc')
+    return Path(home, '.profile')
+
+
+def env_lines(kconf):
+    """Lines for ~/.config/q9/env.sh that follow from the choice."""
+    lines = []
+    h = host(kconf)
+    if h.startswith('MACOS') and any(on(kconf, sym) for sym in BREW_LLVM):
+        lines += ['# llvm of Homebrew is not in PATH by itself (keg-only)',
+                  'for q9_llvm in /opt/homebrew/opt/llvm/bin /usr/local/opt/llvm/bin; do',
+                  '    [ -d "$q9_llvm" ] && case ":$PATH:" in *":$q9_llvm:"*) ;; '
+                  '*) PATH="$PATH:$q9_llvm" ;; esac',
+                  'done',
+                  'unset q9_llvm',
+                  'export PATH']
+    path = kconf.syms['MICROWARE_PATH'].str_value
+    if (on(kconf, 'MICROWARE_NATIVE_CC') or on(kconf, 'MICROWARE_XCC')) and path:
+        lines += ['# Microware installation (entered from the menu, not installed)',
+                  f'MWOS_HOST="{path}"',
+                  'export MWOS_HOST']
+        if on(kconf, 'MICROWARE_XCC'):
+            lines += ['EXT_ROOT=$MWOS_HOST',
+                      'EXT_DRIVE=M',
+                      'EXT_CC=$MWOS_HOST/DOS/BIN/xcc.exe',
+                      'EXT_DEFS=$MWOS_HOST/OS9/SRC/DEFS',
+                      'EXT_LIBS=$MWOS_HOST/OS9/68000/LIB',
+                      "MWOS='M:'",
+                      'export EXT_ROOT EXT_DRIVE EXT_CC EXT_DEFS EXT_LIBS MWOS']
+    return lines
+
+
+def set_block(path, lines):
+    """Put lines as the marked block into a file (replacing an earlier block); no lines remove
+    the block. Returns True when the file changed."""
+    path = Path(path)
+    old = path.read_text() if path.exists() else ''
+    kept, inside = [], False
+    for line in old.splitlines():
+        if line.strip() == BLOCK_BEGIN:
+            inside = True
+        elif line.strip() == BLOCK_END:
+            inside = False
+        elif not inside:
+            kept.append(line)
+    while kept and not kept[-1].strip():
+        kept.pop()
+    text = '\n'.join(kept)
+    if lines:
+        text += ('\n\n' if text else '') + '\n'.join([BLOCK_BEGIN, *lines, BLOCK_END])
+    text = text + '\n' if text else ''
+    if text == old:
+        return False
+    if not text and not path.exists():
+        return False
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text)
+    return True
+
+
+#-------------------------------------------------------------------------------------------------
+# Function:    enter_environment
+# Description: Enter (or with remove take out) the Q9 blocks in the shell start file and in
+#              the local settings file, and say what was done.
+# Parameter:   kconfiglib.Kconfig kconf              the menu with the choice
+#              bool remove                           take the blocks out
+# Return:      int                                   0
+#-------------------------------------------------------------------------------------------------
+def enter_environment(kconf, remove=False):
+    home = os.environ.get('HOME', str(Path.home()))
+    start = shell_start_file(home, os.environ.get('SHELL', ''), os.uname().sysname)
+    local = Path(os.environ.get('Q9_LOCAL_ENV') or Path(home, '.config', 'q9', 'env.sh'))
+    q9env = HERE.parent / 'q9env.sh'
+    start_lines = [] if remove else [
+        '# Q9 SDK: Q9SDK, PATH and the settings of this machine (q9env.sh)',
+        f'[ -f "{q9env}" ] && Q9ENV_QUIET=1 . "{q9env}"']
+    settings = [] if remove else env_lines(kconf)
+    for path, lines in ((start, start_lines), (local, settings)):
+        changed = set_block(path, lines)
+        what = 'removed from' if remove or not lines else 'entered in'
+        if changed:
+            print(f'Environment:   {what} {path}')
+    if not remove:
+        print(f'               a new shell has it; this one: . "{q9env}"')
+        print('               take it out again: ./q9install.sh env --remove')
+    return 0
 
 
 #-------------------------------------------------------------------------------------------------
@@ -197,6 +307,11 @@ def main():
     elif command == 'plan':
         for kind, value in plan(kconf):
             print(kind, value)
+    elif command == 'env':
+        if sys.argv[2:] not in ([], ['--remove']):
+            print('usage: q9config.py env [--remove]', file=sys.stderr)
+            return 2
+        return enter_environment(kconf, remove=sys.argv[2:] == ['--remove'])
     else:
         print(f'q9config.py: unknown command {command}', file=sys.stderr)
         return 2

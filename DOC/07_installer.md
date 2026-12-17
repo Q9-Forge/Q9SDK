@@ -32,6 +32,14 @@ q9install.sh
 q9install.sh menuconfig  (Kconfiglib, a menu like the Linux kernel's; no qmake needed)
   │  writes .config
   ▼
+q9install.sh env  (right after the menu, without asking; built)
+  │  enters q9env.sh into the start file of the shell (.zshrc; .bashrc, on the Mac
+  │  .bash_profile; else .profile): every new shell has Q9SDK and the SDK tools in
+  │  PATH. What follows from the choice (llvm of Homebrew, the Microware path
+  │  MWOS_HOST, for XCC the EXT_* values) goes to ~/.config/q9/env.sh, read by q9env.sh.
+  │  Both as a marked block; the rest of the files stays as it is.
+  │  Take out: q9install.sh env --remove (also: q9setup.sh env)
+  ▼
 q9doctor.sh --config .config   (checks: what is missing for this choice?)
   │  list of missing packages, missing rights (sudo), missing repositories
   ▼

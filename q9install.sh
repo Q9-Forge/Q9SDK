@@ -7,14 +7,16 @@
 #              the choice in a .config file. Step 1 of the installer: the menu, ready-made
 #              profiles and a summary of the choice; installing (packages, sources, images,
 #              emulators) follows in later steps.
-#              Usage: q9install.sh [menuconfig | summary | defconfig NAME | profiles | host | help]
-#              Without a command: menuconfig, then summary.
+#              Usage: q9install.sh [menuconfig | summary | defconfig NAME | profiles | env | host]
+#              Without a command: menuconfig, summary, then env: q9env.sh is entered into the
+#              start file of the shell (.zshrc, .bashrc ...), so new shells find the tools.
+#              env --remove takes it out again.
 #              Environment: Q9_INSTALL_CONFIG (default: .config beside this script), Q9_INSTALL_HOST (detected).
 #              Needs Python 3 with curses; when it is missing the installer offers to set it
 #              up (apt-get, dnf, zypper, pacman, apk, brew; sudo when not root). Q9_YES=1
 #              answers such questions with yes. Start from the web: q9get.sh.
 # Owner:       afoe
-# Version:     0.3
+# Version:     0.4
 #
 # Edition History:
 #   #  Date        Comments                                                         By
@@ -22,6 +24,7 @@
 #   1  2026-12-17  First version: host detection, menuconfig, defconfig, summary    afoe
 #   2  2026-12-17  Sets up a missing Python 3 (with curses) after asking            afoe
 #   3  2026-12-17  Own names Q9_INSTALL_HOST/_CONFIG (q9env.sh uses Q9_HOST/_CONFIG) afoe
+#   4  2026-12-18  env: q9env.sh into the shell start file, after the menu as well   afoe
 #-------------------------------------------------------------------------------------------------
 set -eu
 here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
@@ -119,7 +122,7 @@ export Q9_INSTALL_HOST
 command=${1:-}
 case "$command" in
     help|-h|--help|-\?)
-        sed -n 's/^# Description: //p; s/^#              //p' "$0" | sed -n '1,11p'
+        sed -n 's/^# Description: //p; s/^#              //p' "$0" | sed -n '1,13p'
         ;;
     host)
         echo "$Q9_INSTALL_HOST"
@@ -141,10 +144,17 @@ case "$command" in
         need_python
         cd "$install_dir" && kconfig q9config.py summary
         ;;
+    env)
+        need_python
+        shift
+        cd "$install_dir" && kconfig q9config.py env "$@"
+        ;;
     "")
         need_python
         (cd "$install_dir" && kconfig kconfiglib/menuconfig.py Kconfig)
-        cd "$install_dir" && kconfig q9config.py summary
+        (cd "$install_dir" && kconfig q9config.py summary)
+        [ -f "$config" ] || exit 0
+        cd "$install_dir" && kconfig q9config.py env
         ;;
     *)
         echo "q9install: unknown command $command (help: q9install.sh help)" >&2

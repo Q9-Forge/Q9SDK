@@ -8,7 +8,7 @@
 #              Settings that belong to one machine (tool locations, Wine) are read from
 #              ~/.config/q9/env.sh when that file exists; it is not part of any repository.
 # Owner:       afoe / cla
-# Version:     0.10
+# Version:     0.11
 #
 # This file is part of the Q9-Forge repository. See https://github.com/Q9-Forge.
 #
@@ -17,6 +17,7 @@
 # Date    | Ver.| Description                                                              | By
 #---------+-----+--------------------------------------------------------------------------+------
 # 26-12-02| 0.10| Initial version                                                          | cla
+# 26-12-18| 0.11| Q9ENV_QUIET=1: no status line (for the shell start file, q9install.sh) | afoe
 #---------+-----+--------------------------------------------------------------------------+------
 #
 # Variables set
@@ -135,7 +136,8 @@ q9env_main() {
                return 1 ;;
         esac
     fi
-    echo "Q9SDK=$Q9SDK host=$Q9_HOST ($Q9_HOSTDIR)${Q9_CONFIG:+ config=$Q9_CONFIG}"
+    [ "${Q9ENV_QUIET:-0}" = 1 ] ||
+        echo "Q9SDK=$Q9SDK host=$Q9_HOST ($Q9_HOSTDIR)${Q9_CONFIG:+ config=$Q9_CONFIG}"
     return 0
 }
 
