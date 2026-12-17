@@ -18,7 +18,7 @@ sudo apt update && sudo apt install -y curl && curl -fsSL https://raw.githubuser
 ./q9install.sh profiles         # fertige Auswahlen in configs/
 ./q9install.sh defconfig sdk    # eine davon übernehmen
 ./q9install.sh summary          # was gewählt ist und was eingerichtet wird
-./q9install.sh env              # q9env.sh in .zshrc/.bashrc, Einstellungen in ~/.config/q9/env.sh
+./q9install.sh env              # q9env.sh und ~/Q9/bin (Befehl q9) in .zshrc/.bashrc, Einstellungen in ~/.config/q9/env.sh
 ./q9install.sh env --remove     # beides wieder herausnehmen
 python3 installer/test_install.py
 ```
@@ -26,6 +26,7 @@ python3 installer/test_install.py
 | Datei | Zweck |
 |---|---|
 | `Kconfig` | das Menü, jede Zeile mit Hilfetext (`?`), jeder Abschnitt mit einem Satz oben: Entwicklungsrechner (dieser nativ, weitere vorbereitet), Stufe, Targets mit Emulator, Cross-Systeme, Q9 nativ, Microware-Pfad, Extras, Einstellungen |
+| `q9.sh` | der Befehl `q9` (Starter in `~/Q9/bin`, von `env` geschrieben): `q9 menu`, `summary`, `install`, `doctor`, `setup`, `emu`, `update`, `env`, `sdk`, `help` |
 | `q9menu.py` | startet das Menü (menuconfig von Kconfiglib) mit verständlicher Tastenleiste |
 | `q9config.py` | übernimmt ein Profil, gibt Zusammenfassung und Plan aus; enthält die Tabelle der Pakete je Cross-System und Host |
 | `configs/` | Profile: `try_all`, `dev_arm`, `sdk` |

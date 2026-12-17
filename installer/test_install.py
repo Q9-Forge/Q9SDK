@@ -7,7 +7,7 @@
 #              the profiles in configs/ and the package plan per host. Runs without a terminal.
 #              Usage: python3 installer/test_install.py
 # Owner:       afoe
-# Version:     0.6
+# Version:     0.7
 #
 # Edition History:
 #   #  Date        Comments                                                         By
@@ -18,6 +18,7 @@
 #   4  2026-12-18  env: start file per shell, settings, enter twice, remove         afoe
 #   5  2026-12-18  Help text on every line, a comment atop every menu, key hints     afoe
 #   6  2026-12-18  Development computers: native always, prepared ones; comment width afoe
+#   7  2026-12-18  The command q9: launcher, PATH, q9 sdk/help, removed again        afoe
 #-------------------------------------------------------------------------------------------------
 import os
 import shutil
@@ -294,9 +295,30 @@ class InstallerEnvironmentTest(unittest.TestCase):
                                  capture_output=True, text=True, env=dict(os.environ, HOME=str(home)))
             self.assertEqual(out.stdout.strip(), f'{HERE.parent}|/mw|1')
             self.assertEqual(out.stderr, '')
+            # The command q9 in <installation folder>/bin, found from any folder
+            launcher = home / 'Q9' / 'bin' / 'q9'
+            self.assertTrue(os.access(launcher, os.X_OK))
+            out = subprocess.run(['sh', '-c', f'. "{home}/.zshrc"; cd /; q9 sdk; q9 help'],
+                                 capture_output=True, text=True, env=dict(os.environ, HOME=str(home)))
+            self.assertTrue(out.stdout.startswith(f'{HERE.parent}\n'), out.stdout + out.stderr)
+            self.assertIn('q9 emu', out.stdout)
+            # without a command, and with -? (zsh: noglob alias in the start file)
+            for args in ([], ['-?']):
+                out = subprocess.run([str(launcher), *args], capture_output=True, text=True)
+                self.assertEqual(out.returncode, 0)
+                self.assertIn('usage: q9 <command>', out.stdout)
+            if shutil.which('zsh'):
+                # an interactive zsh reads ~/.zshrc (aliases count from the next line on)
+                env = dict(os.environ, HOME=str(home))
+                env.pop('ZDOTDIR', None)
+                out = subprocess.run(['zsh', '-i', '-c', 'q9 -?'], capture_output=True,
+                                     text=True, env=env, stdin=subprocess.DEVNULL)
+                self.assertIn('usage: q9 <command>', out.stdout, out.stderr)
+            self.assertEqual(subprocess.run([str(launcher), 'bogus'], capture_output=True).returncode, 2)
             self.assertEqual(self.run_env(home, '/bin/zsh', config, '--remove').returncode, 0)
             self.assertEqual((home / '.zshrc').read_text(), 'export MINE=1\n')
             self.assertEqual(local.read_text(), 'WINE=/my/wine\n')
+            self.assertFalse(launcher.exists())
             self.assertEqual(self.run_env(home, '/bin/zsh', config, 'bogus').returncode, 2)
 
 
