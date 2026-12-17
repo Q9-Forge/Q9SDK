@@ -199,7 +199,7 @@ GNU GCC; the Pi Zero BSP waits for the move of its module format to clang (`TGT-
 | `68K` | `68030` | `MVME147` | board | MIN, DEV | planned |
 | `X86` | `386` | `PC` | board (legacy BIOS PC, also QEMU `pc`) | MIN | BSP, tested in QEMU |
 | `X86` | `N100` | `RJ44` | board (UEFI mini PC, serial console) | MIN | planned |
-| `ARM64` | `CORTEX-A72` | `PI400` | board | MIN, DEV | BSP (not tested on hardware) |
+| `ARM64` | `CORTEX-A72` | `PI400` | board (also Q9-Flux) | MIN, DEV | BSP (not tested on hardware), tested in the Pi 400 model of Q9-Flux (SD card, screen, keyboard) |
 | `ARM64` | `CORTEX-A72` | `VIRT` | emulator | MIN, DEV | BSP, tested in QEMU |
 | `ARM32` | `ARM1176JZF-S` | `PIZERO` | board | MIN | kernel port exists; BSP waits for `TGT-13` |
 | `RV64` | `RV64IMA` | `VIRT` | emulator | MIN | BSP, tested in QEMU |

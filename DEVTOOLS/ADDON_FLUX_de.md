@@ -7,9 +7,10 @@ Die Emulatoren, die das Q9-Projekt selbst baut, für einen Entwicklungsrechner
 
 | Datei | Zweck |
 |---|---|
-| `qemu-system-aarch64` | QEMU mit den Q9-Gerätemodellen (z. B. `q9-dhf`: `/dd` als Ordner auf dem Host) |
+| `qemu-system-aarch64` | QEMU mit den Q9-Gerätemodellen (z. B. `q9-dhf`: `/dd` als Ordner auf dem Host) und dem Pi-400-Modell (`-machine raspi4b,pi400=on`: SD-Karte an EMMC2, Tastatur über PCIe/VL805) |
 | `flux-q9-arm64` | Starter für den Port `ARM64/VIRT`; nimmt das QEMU daneben |
-| `flux-pi400` | Starter für die Maschine Raspberry Pi 4B von QEMU |
+| `flux-pi400` | Starter für die Maschine Raspberry Pi 4B von QEMU; `--q9 sd.img` startet Q9 auf dem Pi 400 (Port `ARM64/PI400`, Bildschirm im Fenster) |
+| `fat` | Werkzeug für SD-Karten-Abbilder (FAT32, Python 3), von `run.sh` des Ports `ARM64/PI400` benutzt |
 | `q9.exe` | Q9-Flux-68k, Emulator des 68030-Boards CB030 |
 | `lib/` | die Bibliotheken, die die Programme laden (aus Homebrew übernommen) |
 | `REQUIRES.txt` | Hinweis: keine Homebrew-Pakete nötig |
@@ -31,10 +32,11 @@ neben den Programmen bleiben.
 
 `qmake flux` in `$Q9SDK/DEVTOOLS`:
 
-1. baut, falls es fehlt, das QEMU aus `SRC/Q9-Flux`: QEMU-Submodul holen,
-   Q9-Overlay einspielen (`Q9-Flux-Devices/DHF/qemu/setup.py`), `configure`
-   und `ninja` – beim ersten Mal einige Minuten;
-2. prüft, dass das QEMU das Gerät `q9-dhf` kennt;
+1. baut das QEMU aus `SRC/Q9-Flux`, falls es fehlt oder ihm ein Overlay fehlt:
+   QEMU-Submodul holen, Q9-Overlays einspielen (`Q9-Flux-Devices/DHF/qemu/setup.py`,
+   `Q9-Flux-PI400/qemu/setup.py`), `configure` (nur beim ersten Mal) und `ninja` –
+   beim ersten Mal einige Minuten;
+2. prüft, dass das QEMU das Gerät `q9-dhf` und das Pi-400-Modell kennt;
 3. baut `q9.exe` (`make native` in `Q9-Flux-68k`);
 4. stellt das Paket in `Q9-Dist/ADDONS/flux-<host>` zusammen;
 5. macht es mit `q9bundle.py` eigenständig: alle Bibliotheken außerhalb des

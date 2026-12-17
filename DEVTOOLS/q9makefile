@@ -11,7 +11,7 @@
 #              model (RV64/VIRT). install also puts q9emu there, the launcher for all emulators.
 #              Run qmake without a target for the list of targets.
 # Owner:       afoe / cla
-# Version:     0.6
+# Version:     0.7
 #
 # Edition History:
 #   #  Date        Comments                                                         By
@@ -22,6 +22,8 @@
 #   4  2026-12-17  drivewire built from the submodule SRC/DriveWire (fork)           cla
 #   5  2026-12-17  install copies q9emu                                             cla
 #   6  2026-12-17  flux self-contained (q9bundle.py, lib/); install copies lib/       cla
+#   7  2026-12-17  flux: QEMU with the Q9 Pi 400 model (Q9-Flux-PI400/qemu), rebuilt  afoe
+#                  when it lacks it; fat (SD image tool) in the package
 #-------------------------------------------------------------------------------------------------
 
 [global]
@@ -29,6 +31,8 @@
 HOST = MACOS_ARM64
 HOST_FILE = macos_arm64
 Q9_FLUX = $(Q9SDK)/SRC/Q9-Flux
+Q9_TOOLS = $(Q9SDK)/SRC/Q9-Tools
+FAT = $(Q9_TOOLS)/DEVELOPMENT/fat/fat
 Q9_DIST = $(Q9SDK)/../Q9-Dist
 VERSION = dev
 
@@ -54,7 +58,8 @@ DW_ZIP = $(Q9_DIST)/ZIP/q9-drivewire-$(HOST_FILE)-$(VERSION).zip
 help:
 	echo "Development tools and add-on packages for $(HOST)"
 	echo "  qmake flux     add-on package flux: qemu-system-aarch64 with the Q9 device models,"
-	echo "                 launchers flux-q9-arm64 and flux-pi400, Q9-Flux-68k (q9.exe)"
+	echo "                 and the Pi 400 model, launchers flux-q9-arm64 and flux-pi400, fat (SD"
+	echo "                 card images), Q9-Flux-68k (q9.exe)"
 	echo "                 -> $(FLUX_OUT), q9-flux-$(HOST_FILE)-$(VERSION).zip"
 	echo "                 (builds QEMU first if $(QEMU_BIN) is missing: takes several minutes)"
 	echo "  qmake drivewire  add-on package drivewire: drivewire-server (DriveWire, RFM for /dd)"
@@ -67,12 +72,15 @@ help:
 	echo "Sources: $(Q9_FLUX), $(DRIVEWIRE)"
 
 flux:
-	sh -c 'test -x "$(QEMU_BIN)" || { git -C "$(Q9_FLUX)" submodule update --init Q9-Flux-PI400/third_party/qemu && cd "$(Q9_FLUX)" && python3 Q9-Flux-Devices/DHF/qemu/setup.py && mkdir -p "$(PI400)/build" && cd "$(PI400)/build" && ../third_party/qemu/configure --target-list=aarch64-softmmu --disable-docs $(QEMU_OPTIONS) && ninja qemu-system-aarch64; }'
+	sh -c 'if test -x "$(QEMU_BIN)" && "$(QEMU_BIN)" -device help | grep -q q9-dhf && "$(QEMU_BIN)" -machine raspi4b,help | grep -q pi400=; then :; else git -C "$(Q9_FLUX)" submodule update --init Q9-Flux-PI400/third_party/qemu && cd "$(Q9_FLUX)" && python3 Q9-Flux-Devices/DHF/qemu/setup.py && python3 Q9-Flux-PI400/qemu/setup.py && mkdir -p "$(PI400)/build" && cd "$(PI400)/build" && { test -f build.ninja || ../third_party/qemu/configure --target-list=aarch64-softmmu --disable-docs $(QEMU_OPTIONS); } && ninja qemu-system-aarch64; fi'
 	sh -c '"$(QEMU_BIN)" -device help | grep -q q9-dhf || { echo "$(QEMU_BIN) lacks the device q9-dhf" >&2; exit 1; }'
+	sh -c '"$(QEMU_BIN)" -machine raspi4b,help | grep -q pi400= || { echo "$(QEMU_BIN) lacks the Q9 Pi 400 model" >&2; exit 1; }'
 	sh -c 'cd "$(Q9_FLUX)/Q9-Flux-68k" && make native'
 	rm -rf "$(FLUX_WORK)" "$(FLUX_OUT)"
 	mkdir -p "$(FLUX_WORK)" "$(FLUX_OUT)"
 	cp "$(QEMU_BIN)" "$(PI400)/bin/flux-q9-arm64" "$(PI400)/bin/flux-pi400" "$(FLUX68K_BIN)" "$(FLUX_OUT)/"
+	cp "$(FAT)" "$(FLUX_OUT)/fat"
+	chmod +x "$(FLUX_OUT)/fat"
 	cp ADDON_FLUX.md ADDON_FLUX_de.md "$(FLUX_OUT)/"
 	sh -c 'sdl3="`brew --prefix sdl3 2>/dev/null`/lib/libSDL3.0.dylib"; if [ -f "$sdl3" ]; then python3 q9bundle.py "$(FLUX_OUT)" --extra "$sdl3=libSDL3.dylib" qemu-system-aarch64 q9.exe; else python3 q9bundle.py "$(FLUX_OUT)" qemu-system-aarch64 q9.exe; fi'
 	sh -c 'cd "$(FLUX_OUT)" && for c in "qemu-system-aarch64 --version" "q9.exe --q9-info"; do if DYLD_PRINT_LIBRARIES=1 ./$c 2>&1 | grep -q "dyld.*/opt/homebrew"; then echo "$c: still loads Homebrew libraries" >&2; exit 1; fi; done'
@@ -114,7 +122,7 @@ drivewire:
 install:
 	mkdir -p "$(INSTALL_DIR)"
 	cp q9emu "$(INSTALL_DIR)/"
-	sh -c 'if test -x "$(FLUX_OUT)/flux-q9-arm64"; then cp "$(FLUX_OUT)/qemu-system-aarch64" "$(FLUX_OUT)/flux-q9-arm64" "$(FLUX_OUT)/flux-pi400" "$(FLUX_OUT)/q9.exe" "$(INSTALL_DIR)/" && rm -rf "$(INSTALL_DIR)/lib" && cp -R "$(FLUX_OUT)/lib" "$(INSTALL_DIR)/lib" && echo "Installed flux into $(INSTALL_DIR)"; fi'
+	sh -c 'if test -x "$(FLUX_OUT)/flux-q9-arm64"; then cp "$(FLUX_OUT)/qemu-system-aarch64" "$(FLUX_OUT)/flux-q9-arm64" "$(FLUX_OUT)/flux-pi400" "$(FLUX_OUT)/fat" "$(FLUX_OUT)/q9.exe" "$(INSTALL_DIR)/" && rm -rf "$(INSTALL_DIR)/lib" && cp -R "$(FLUX_OUT)/lib" "$(INSTALL_DIR)/lib" && echo "Installed flux into $(INSTALL_DIR)"; fi'
 	sh -c 'if test -x "$(DW_OUT)/drivewire-server"; then cp "$(DW_OUT)/drivewire-server" "$(INSTALL_DIR)/" && echo "Installed drivewire into $(INSTALL_DIR)"; fi'
 	sh -c 'test -x "$(FLUX_OUT)/flux-q9-arm64" || test -x "$(DW_OUT)/drivewire-server" || echo "no add-on package built yet: qmake flux, qmake drivewire" >&2'
 

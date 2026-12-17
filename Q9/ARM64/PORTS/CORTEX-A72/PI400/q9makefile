@@ -3,16 +3,19 @@
 #
 # Description: BSP of the Raspberry Pi 400 (ARM64, Cortex-A72). Describes the machine and builds
 #              its distribution into $(Q9_DIST)/ARM64/PI400 from the sources in Q9-OS and
-#              Q9-Tools. Holds no source code (DOC/05_ports.md). Run qmake without a target for
+#              Q9-Tools: boot files, MIN layer, SD card image sd.img (target media, Q9-Tools fat)
+#              and RUN/run.sh for the Pi 400 model of Q9-Flux (flux-pi400 --q9). Holds no source code (DOC/05_ports.md). Run qmake without a target for
 #              the list of targets.
 # Owner:       afoe / cla
-# Version:     0.2
+# Version:     0.3
 #
 # Edition History:
 #   #  Date        Comments                                                         By
 #   -- ----------  ---------------------------------------------------------------  ---
 #   1  2026-12-16  First BSP: boot, min, dist, zip                                  cla
 #   2  2026-12-16  Targets start and test (no emulator for this port yet)           cla
+#   3  2026-12-17  Emulator: Pi 400 model of Q9-Flux; media (sd.img), RUN/run.sh,   afoe
+#                  start and test
 #-------------------------------------------------------------------------------------------------
 
 [global]
@@ -25,33 +28,44 @@ PORT_BOOT = firmware loads q9pi400.img, which reads q9boot from FAT32 partition 
 PORT_CONSOLE = HDMI and keyboard (/term), USB serial (/t0)
 PORT_DRIVE = /sd0 (SD card, FAT32), alias /dd
 PORT_MODULES = Q9-OS kernel/ports/arm64 (Q9A_BOARD=pi400), init kernel/ports/arm64/pi400/native/init.json
-PORT_OPTIONS = Q9A_PI_DEBUG=1 (diagnostic output)
-PORT_EMULATOR = none
-PORT_ADDONS = none
+PORT_OPTIONS = Q9A_PI_DEBUG=1 (diagnostic output); run.sh --display none --monitor-socket PATH
+PORT_EMULATOR = flux-pi400
+PORT_EMULATOR_ARGS = --q9 sd.img --kernel q9pi400.img
+PORT_ADDONS = flux
 PORT_REQUIRES = none
 
 # Sources and output; each can be overridden from the environment or with -D
 Q9_OS = $(Q9SDK)/SRC/Q9-OS
 Q9_TOOLS = $(Q9SDK)/SRC/Q9-Tools
+Q9_FLUX = $(Q9SDK)/SRC/Q9-Flux
 Q9_DIST = $(Q9SDK)/../Q9-Dist
 VERSION = dev
+HOST = MACOS_ARM64
+FAT = $(Q9_TOOLS)/DEVELOPMENT/fat/fat
+# Q9 accepts only SDHC cards; QEMU reports up to 2 GiB as SDSC and needs a power of two
+SD_SIZE = 4G
+QEMU = $(Q9SDK)/DEVTOOLS/$(HOST)/BIN/qemu-system-aarch64
+PI400_TEST = $(Q9_FLUX)/Q9-Flux-PI400/tests/flux_q9_pi400_test.py
 
 ARM64_PORT = $(Q9_OS)/kernel/ports/arm64
 WORK = $(Q9_DIST)/.work/ARM64/PI400
 OUT = $(Q9_DIST)/ARM64/PI400
 ZIP = $(Q9_DIST)/ZIP/q9-arm64-pi400-min-$(VERSION).zip
+INTERACTIVE = start
 
 help:
 	echo "Port $(PORT_ARCH)/$(PORT_CPU)/$(PORT_NAME) ($(PORT_KIND))"
 	echo "  qmake boot     boot files: q9pi400.img, q9boot, tryboot.txt"
 	echo "  qmake min      MIN layer: /dd with startup, CMDS, SCRIPTS, SYS"
-	echo "  qmake dist     distribution: boot + MIN + README, INSTALL, SHA256SUMS, BUILD.txt"
-	echo "  qmake zip      q9-arm64-pi400-min-$(VERSION).zip (SD card root)"
+	echo "  qmake media    SD card image sd.img ($(SD_SIZE), FAT32, sparse) from boot files and MIN"
+	echo "  qmake dist     distribution: boot + MIN + sd.img + RUN/run.sh + README, INSTALL, SHA256SUMS, BUILD.txt"
+	echo "  qmake zip      q9-arm64-pi400-min-$(VERSION).zip (SD card root and run.sh, without sd.img)"
 	echo "  qmake all      dist + zip"
-	echo "  qmake start    (no emulator for this port yet)"
-	echo "  qmake test     (no emulator for this port yet; skipped)"
+	echo "  qmake start    run the distribution in the Pi 400 model of Q9-Flux (window)"
+	echo "  qmake test     boot it headless and check prompt and keyboard (Q9-Flux test)"
 	echo "  qmake clean"
-	echo "Sources: $(Q9_OS), $(Q9_TOOLS)"
+	echo "Start without qmake: $(OUT)/RUN/run.sh"
+	echo "Sources: $(Q9_OS), $(Q9_TOOLS), $(Q9_FLUX)"
 	echo "Output:  $(OUT)"
 
 all: zip
@@ -69,10 +83,21 @@ min: boot
 	rm -f "$(OUT)/MEDIA/MIN/q9boot" "$(OUT)/MEDIA/MIN/q9pi400.img" "$(OUT)/MEDIA/MIN/init.mod"
 	sh -c 'cd "$(OUT)/BOOT" && for f in *; do if [ -e "$(OUT)/MEDIA/MIN/$f" ]; then echo "BOOT and MIN both hold $f" >&2; exit 1; fi; done'
 
-dist: min
+media: min
+	rm -rf "$(WORK)/sd" "$(OUT)/MEDIA/sd.img"
+	mkdir -p "$(WORK)/sd"
+	cp -R "$(OUT)/BOOT/." "$(OUT)/MEDIA/MIN/." "$(WORK)/sd/"
+	python3 "$(FAT)" create "$(OUT)/MEDIA/sd.img" --size "$(SD_SIZE)" --label Q9PI400 --tree "$(WORK)/sd"
+
+dist: media
+	rm -rf "$(OUT)/RUN"
+	mkdir -p "$(OUT)/RUN"
+	cp RUN/run.sh "$(OUT)/RUN/"
+	chmod +x "$(OUT)/RUN/run.sh"
 	cp DOC/README.md DOC/README_de.md DOC/INSTALL.md DOC/INSTALL_de.md "$(OUT)/"
 	sh -c 'cd "$(OUT)/BOOT" && find . -type f | LC_ALL=C sort | xargs shasum -a 256' > "$(OUT)/SHA256SUMS"
 	sh -c 'cd "$(OUT)/MEDIA/MIN" && find . -type f | LC_ALL=C sort | xargs shasum -a 256' >> "$(OUT)/SHA256SUMS"
+	sh -c 'cd "$(OUT)/RUN" && find . -type f | LC_ALL=C sort | xargs shasum -a 256' >> "$(OUT)/SHA256SUMS"
 	echo "port      $(PORT_ARCH)/$(PORT_CPU)/$(PORT_NAME)" > "$(OUT)/BUILD.txt"
 	echo "version   $(VERSION)" >> "$(OUT)/BUILD.txt"
 	date -u "+date      %Y-%m-%d %H:%M:%S UTC" >> "$(OUT)/BUILD.txt"
@@ -85,15 +110,17 @@ zip: dist
 	rm -f "$(ZIP)"
 	sh -c 'cd "$(OUT)/BOOT" && zip -qrX "$(ZIP)" .'
 	sh -c 'cd "$(OUT)/MEDIA/MIN" && zip -qrX "$(ZIP)" .'
+	sh -c 'cd "$(OUT)/RUN" && zip -qrX "$(ZIP)" .'
 	sh -c 'cd "$(OUT)" && zip -qX "$(ZIP)" README.md README_de.md INSTALL.md INSTALL_de.md SHA256SUMS BUILD.txt'
 	echo "Built $(ZIP)"
 
 start:
-	echo "$(PORT_NAME): no emulator for this port yet" >&2
-	false
+	sh -c 'test -x "$(OUT)/RUN/run.sh" || { echo "no distribution yet: qmake dist" >&2; exit 1; }'
+	sh "$(OUT)/RUN/run.sh"
 
 test:
-	echo "$(PORT_NAME): no emulator for this port yet, test skipped"
+	sh -c 'test -x "$(OUT)/RUN/run.sh" || { echo "no distribution yet: qmake dist" >&2; exit 1; }'
+	sh -c 'if "$(QEMU)" -machine raspi4b,help 2>/dev/null | grep -q pi400=; then python3 "$(PI400_TEST)" --sd "$(OUT)/MEDIA/sd.img" --kernel "$(OUT)/BOOT/q9pi400.img" --qemu "$(QEMU)"; else echo "$(PORT_NAME): $(QEMU) lacks the Pi 400 model (qmake flux, qmake install in DEVTOOLS), test skipped"; fi'
 
 clean:
 	rm -rf "$(WORK)" "$(OUT)"
