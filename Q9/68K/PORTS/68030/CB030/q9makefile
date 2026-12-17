@@ -7,15 +7,16 @@
 #              code of Q9-Boot plus the Q9 modules), the MIN layer and the CompactFlash disk
 #              disk.img (target media). Holds no source code (DOC/05_ports.md). Run qmake without
 #              a target for the list of targets.
-#              The 68k kernel is still built with the Microware tool chain under Wine
-#              (Q9-OS kernel/kernel_68k/build.sh, environment MWOS); boot needs it.
+#              The 68k kernel is built with QCC of the SDK (Q9-OS kernel/kernel_68k/build.sh,
+#              Q9M_TOOLCHAIN=qcc, default of mk_full_image.sh); no Wine, no reference installation.
 # Owner:       afoe / cla
-# Version:     0.1
+# Version:     0.2
 #
 # Edition History:
 #   #  Date        Comments                                                         By
 #   -- ----------  ---------------------------------------------------------------  ---
 #   1  2026-12-17  First BSP: boot, min, media, dist, zip, start, test              cla
+#   2  2026-12-17  Kernel with QCC (Q9-OS #119): MWOS no longer needed              cla
 #-------------------------------------------------------------------------------------------------
 
 [global]
@@ -32,7 +33,7 @@ PORT_OPTIONS = run.sh --readonly
 PORT_EMULATOR = q9.exe
 PORT_EMULATOR_ARGS = --rom q9rom.bin --cf disk.img
 PORT_ADDONS = flux
-PORT_REQUIRES = Microware tool chain under Wine for the kernel build (MWOS), until kernel_68k builds with QCC
+PORT_REQUIRES = none
 
 # Sources, tools and output; each can be overridden from the environment or with -D
 Q9_BOOT = $(Q9SDK)/SRC/Q9-Boot
@@ -57,7 +58,7 @@ INTERACTIVE = start
 help:
 	echo "Port $(PORT_ARCH)/$(PORT_CPU)/$(PORT_NAME) ($(PORT_KIND), emulator $(PORT_EMULATOR))"
 	echo "  qmake boot     boot ROM q9rom.bin: start code (Q9-Boot) + kernel and boot modules (Q9-OS)"
-	echo "                 needs the Microware tool chain for the kernel (MWOS, Wine)"
+	echo "                 kernel built with QCC of the SDK (Q9M_TOOLCHAIN=qcc)"
 	echo "  qmake min      MIN layer: /dd with CMDS (no compiler), SYS (startup, password, motd, MAN)"
 	echo "  qmake media    CompactFlash disk disk.img ($(DISK_SIZE)) from the MIN layer"
 	echo "  qmake dist     distribution: ROM + MIN + disk + RUN/run.sh + README, INSTALL, SHA256SUMS, BUILD.txt"

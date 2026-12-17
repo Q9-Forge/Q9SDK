@@ -192,7 +192,7 @@ GNU GCC; the Pi Zero BSP waits for the move of its module format to clang (`TGT-
 
 | ARCH | CPU type | Port | Kind | Layers | Status |
 |---|---|---|---|---|---|
-| `68K` | `68030` | `CB030` | board (also Q9-Flux) | MIN, DEV | BSP (MIN), tested in Q9-Flux-68k; own boot ROM (Q9-Boot); kernel build still needs the Microware tool chain |
+| `68K` | `68030` | `CB030` | board (also Q9-Flux) | MIN, DEV | BSP (MIN), tested in Q9-Flux-68k; own boot ROM (Q9-Boot); kernel built with QCC |
 | `68K` | ? | `ATARI` | board | MIN, DEV | planned, model open |
 | `68K` | `68030` | `MVME147` | board | MIN, DEV | planned |
 | `X86` | `386` | `PC` | board (legacy BIOS PC, also QEMU `pc`) | MIN | BSP, tested in QEMU |

@@ -292,7 +292,7 @@ Modulformat wechselt dafür zu RWPI.
 
 | ARCH | Prozessortyp | Port | Art | Schichten | Stand |
 |---|---|---|---|---|---|
-| `68K` | `68030` | `CB030` | Board (auch Q9-Flux) | MIN, DEV | BSP (MIN), in Q9-Flux-68k getestet; eigenes Boot-ROM (Q9-Boot); Kernelbau braucht noch die Microware-Kette |
+| `68K` | `68030` | `CB030` | Board (auch Q9-Flux) | MIN, DEV | BSP (MIN), in Q9-Flux-68k getestet; eigenes Boot-ROM (Q9-Boot); Kernel mit QCC gebaut |
 | `68K` | ? | `ATARI` | Board | MIN, DEV | geplant, Modell offen |
 | `68K` | `68030` | `MVME147` | Board | MIN, DEV | geplant |
 | `X86` | `386` | `PC` | Board (PC mit Legacy-BIOS, auch QEMU `pc`) | MIN | BSP, in QEMU getestet |
