@@ -180,6 +180,7 @@ workstations follow from the blocks. Teensy 4.1 (Cortex-M7) is left out until an
 | ✅ | `68K/CB030`: RAM size detection (1 to 256 MB, kernel above 16 MB), boot from CF (boot file in LSN 0, `rbf create --boot`), map output in `ql68k`, kernel build without the reference tool chain | afoe | Q9-QCC #117, Q9-OS #120, #121, Q9-Boot #3, Q9-Tools #51 |
 | ✅ | `68K/CB030`: the image carries `/dd/OS9Boot` as boot file, `media` enters it, `test` checks the boot from CF (`boot_dist.py --boot-text`) | afoe | Q9-OS (image boot file), Q9SDK (this PR) |
 | ⬜ | `68K/CB030`: test on the real board (baud rate, missing RAM, CF in 8-bit mode) | afoe |  |
+| ✅ | `ARM64/PI400` in the emulator: Q9-Flux Pi 400 model (QEMU `raspi4b,pi400=on`: SD card in EMMC2, firmware GPIO properties, PCIe root complex with VL805 xHCI and keyboard, device tree), `fat` SD image tool, BSP `media` (`sd.img`), `run.sh`, `start`, `test` | afoe | Q9-Flux #15, Q9-Tools #52, Q9SDK (this PR) |
 | ⬜ | BSP `ARM32/PIZERO` after `TGT-13`; TinyUSB fetched like ARM64 | afoe, Boisy | Q9-OS #113 |
 | ⬜ | Planned ports: `68K/68EN360/VINCULUM`, `68K/68000/TINY68K`, RV32 board, `X86/N100/RJ44` | afoe |  |
 

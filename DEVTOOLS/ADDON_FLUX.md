@@ -6,9 +6,10 @@ The emulators the Q9 project builds itself, for one development system (host):
 
 | File | Purpose |
 |---|---|
-| `qemu-system-aarch64` | QEMU with the Q9 device models (e.g. `q9-dhf`: `/dd` as a host folder) |
+| `qemu-system-aarch64` | QEMU with the Q9 device models (e.g. `q9-dhf`: `/dd` as a host folder) and the Pi 400 model (`-machine raspi4b,pi400=on`: SD card in EMMC2, PCIe/VL805 keyboard) |
 | `flux-q9-arm64` | launcher for the port `ARM64/VIRT`; uses the QEMU beside it |
-| `flux-pi400` | launcher for QEMU's Raspberry Pi 4B machine |
+| `flux-pi400` | launcher for QEMU's Raspberry Pi 4B machine; `--q9 sd.img` runs Q9 on the Pi 400 (port `ARM64/PI400`, screen in a window) |
+| `fat` | SD card image tool (FAT32, Python 3), used by `run.sh` of `ARM64/PI400` |
 | `q9.exe` | Q9-Flux-68k, emulator of the 68030 board CB030 |
 | `lib/` | the libraries the programs load (taken over from Homebrew) |
 | `REQUIRES.txt` | note: no Homebrew packages needed |
@@ -25,7 +26,8 @@ The package is self-contained: the programs are built for one host (e.g. macOS o
 silicon) and load their libraries from `lib/` beside them (`@executable_path/lib`);
 Homebrew is not needed to run them. `lib/` must stay beside the programs.
 
-Build: `qmake flux` in `$Q9SDK/DEVTOOLS`. It builds QEMU from `SRC/Q9-Flux` if needed and
+Build: `qmake flux` in `$Q9SDK/DEVTOOLS`. It builds QEMU from `SRC/Q9-Flux` with the DHF and
+Pi 400 overlays if the existing build lacks either of them, and
 `q9.exe`, then `q9bundle.py` copies every library outside the system (recursively) into
 `lib/`, rewrites the load commands to `@executable_path/lib` and `@loader_path` and signs
 again (ad hoc); SDL3, which `sdl2-compat` loads only at run time, is added as
