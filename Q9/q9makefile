@@ -19,7 +19,7 @@
 #-------------------------------------------------------------------------------------------------
 
 [global]
-SUBDIRS = 68K ARM64 RV64 X86 XTENSA
+SUBDIRS = 68K ARM32 ARM64 RV64 X86 XTENSA
 
 # The SDK tree to pack (its HEAD and the commits of its submodules) and the output; each can be
 # overridden from the environment or with -D

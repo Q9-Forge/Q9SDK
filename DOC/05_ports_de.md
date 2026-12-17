@@ -300,6 +300,7 @@ Modulformat wechselt dafür zu RWPI.
 | `68K` | `68030` | `MVME147` | Board | MIN, DEV | geplant |
 | `X86` | `386` | `PC` | Board (PC mit Legacy-BIOS, auch QEMU `pc`) | MIN | BSP, in QEMU getestet |
 | `X86` | `N100` | `RJ44` | Board (Mini-PC mit UEFI, serielle Konsole an RJ45) | MIN | geplant |
+| `ARM32` | `ARM1176` | `PIZERO` | Board (auch Q9-Flux) | MIN | BSP (Port von Boisy Pitre, gebaut mit der Arm GNU Toolchain), im Pi-Zero-Modell von Q9-Flux getestet (QEMU raspi0) |
 | `ARM64` | `CORTEX-A72` | `PI400` | Board (auch Q9-Flux) | MIN, DEV | BSP (auf der Hardware noch nicht getestet), im Pi-400-Modell von Q9-Flux getestet (SD-Karte, Bildschirm, Tastatur) |
 | `ARM64` | `CORTEX-A72` | `VIRT` | Emulator | MIN, DEV | BSP, in QEMU getestet |
 | `ARM32` | `ARM1176JZF-S` | `PIZERO` | Board | MIN | Kernel-Port vorhanden; BSP wartet auf `TGT-13` |

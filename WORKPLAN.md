@@ -157,7 +157,7 @@ workstations follow from the blocks. Teensy 4.1 (Cortex-M7) is left out until an
 | ⬜ | `TGT-10` RV32 kernel port: 32-bit kernel family (`kernel_common` like x86 and ESP32), CPU adapter after the RV64 port, QEMU `virt` (`qemu-system-riscv32`) | afoe |  |
 | ⬜ | `TGT-11` Q9-Tools for RV32 with GCC and with QCC (`AGV`/`AQV`) as a cross-check of the QCC RV32 back end | afoe |  |
 | ⬜ | `TGT-12` One tool chain: clang and `ld.lld` (one LLVM serves ARM, AArch64, RISC-V 32/64, x86) for every port except 68K (QCC) and the classic ESP32 (Xtensa: Espressif GCC, no Xtensa in LLVM); goal set on 2026-12-16 | afoe |  |
-| ⬜ | `TGT-13` ARM32 (Pi Zero) to clang: clang lacks GCC's `-msingle-pic-base -mpic-register=r9`; the module format moves from the r9 GOT (`R_ARM_GOT_BREL`) to RWPI (`-frwpi`, r9 static base, `R_ARM_SBREL32`) in `pack_module.py` and the program packers; own `__aeabi_*` division helpers instead of `-lgcc`; llvm-objcopy/nm/size; test in QEMU `raspi0` and on a Pi Zero; agree with Boisy. Until then the SDK BSP `ARM32/PIZERO` waits | Boisy, afoe |  |
+| ⬜ | `TGT-13` ARM32 (Pi Zero) to clang: clang lacks GCC's `-msingle-pic-base -mpic-register=r9`; the module format moves from the r9 GOT (`R_ARM_GOT_BREL`) to RWPI (`-frwpi`, r9 static base, `R_ARM_SBREL32`) in `pack_module.py` and the program packers; own `__aeabi_*` division helpers instead of `-lgcc`; llvm-objcopy/nm/size; test in QEMU `raspi0` and on a Pi Zero; agree with Boisy. Until then the BSP `ARM32/PIZERO` builds with the Arm GNU Toolchain (GCC); clang targets ARM1176 and `-frwpi` gives `R_ARM_SBREL32` (checked) | Boisy, afoe |  |
 | ⬜ | `TGT-14` RV64 to clang (`--target=riscv64`, `ld.lld` already used); then `riscv64-elf-gcc` is no longer needed | afoe |  |
 
 ## Distributions (DOC/05_ports.md)
@@ -182,7 +182,7 @@ workstations follow from the blocks. Teensy 4.1 (Cortex-M7) is left out until an
 | ✅ | `68K/CB030`: the image carries `/dd/OS9Boot` as boot file, `media` enters it, `test` checks the boot from CF (`boot_dist.py --boot-text`) | afoe | Q9-OS (image boot file), Q9SDK (this PR) |
 | ⬜ | `68K/CB030`: test on the real board (baud rate, missing RAM, CF in 8-bit mode) | afoe |  |
 | ✅ | `ARM64/PI400` in the emulator: Q9-Flux Pi 400 model (QEMU `raspi4b,pi400=on`: SD card in EMMC2, firmware GPIO properties, PCIe root complex with VL805 xHCI and keyboard, device tree), `fat` SD image tool, BSP `media` (`sd.img`), `run.sh`, `start`, `test` | afoe | Q9-Flux #15, Q9-Tools #52, Q9SDK (this PR) |
-| ⬜ | BSP `ARM32/PIZERO` after `TGT-13`; TinyUSB fetched like ARM64 | afoe, Boisy | Q9-OS #113 |
+| ✅ | BSP `ARM32/ARM1176/PIZERO` with Boisy's GCC build (Arm GNU Toolchain 16.2.Rel1; `iso2kr` needs `-Wno-old-style-definition`): boot, min, media, dist, zip, `run.sh`, start, test in the Pi Zero model of Q9-Flux (`flux-pizero`, QEMU raspi0, `qemu-system-arm` in flux); Boisy's suite `kernel/ports/arm32/test.py` passes in both layouts | afoe | Q9-OS #113, Q9-Tools #53, Q9-Flux #17, Q9SDK (this PR) |
 | ⬜ | Planned ports: `68K/68EN360/VINCULUM`, `68K/68000/TINY68K`, RV32 board, `X86/N100/RJ44` | afoe |  |
 
 ## Object inspection and libraries (all architectures)

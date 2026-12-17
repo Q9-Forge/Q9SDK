@@ -10,6 +10,8 @@ Die Emulatoren, die das Q9-Projekt selbst baut, für einen Entwicklungsrechner
 | `qemu-system-aarch64` | QEMU mit den Q9-Gerätemodellen (z. B. `q9-dhf`: `/dd` als Ordner auf dem Host) und dem Pi-400-Modell (`-machine raspi4b,pi400=on`: SD-Karte an EMMC2, Tastatur über PCIe/VL805) |
 | `flux-q9-arm64` | Starter für den Port `ARM64/VIRT`; nimmt das QEMU daneben |
 | `flux-pi400` | Starter für die Maschine Raspberry Pi 4B von QEMU; `--q9 sd.img` startet Q9 auf dem Pi 400 (Port `ARM64/PI400`, Bildschirm im Fenster) |
+| `qemu-system-arm` | QEMU für 32-Bit-Arm: `raspi0` (Raspberry Pi Zero) |
+| `flux-pizero` | Starter für Q9 auf dem Pi Zero (Port `ARM32/PIZERO`, Shell im Terminal, WinMan im Fenster) |
 | `fat` | Werkzeug für SD-Karten-Abbilder (FAT32, Python 3), von `run.sh` des Ports `ARM64/PI400` benutzt |
 | `q9.exe` | Q9-Flux-68k, Emulator des 68030-Boards CB030 |
 | `lib/` | die Bibliotheken, die die Programme laden (aus Homebrew übernommen) |
