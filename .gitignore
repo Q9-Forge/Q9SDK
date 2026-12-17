@@ -15,3 +15,7 @@
 /Q9/*/SYS/qcc.conf
 /Q9/*/DEFS/QCC/*
 !/Q9/*/DEFS/QCC/README.md
+
+# Choice of the installer menu (q9install.sh)
+/.config
+__pycache__/

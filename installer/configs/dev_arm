@@ -1,0 +1,7 @@
+# Development system for the Arm boards: Pi 400, Pi Zero, ARM64 VIRT; cross and Q9 native
+CONFIG_LEVEL_DEV=y
+# CONFIG_TARGET_CB030 is not set
+CONFIG_TARGET_PIZERO=y
+CONFIG_TARGET_PI400=y
+CONFIG_TARGET_ARM64_VIRT=y
+CONFIG_NATIVE_DEV=y
