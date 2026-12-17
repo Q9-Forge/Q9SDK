@@ -170,9 +170,9 @@ workstations follow from the blocks. Teensy 4.1 (Cortex-M7) is left out until an
 | ⬜ | Layer `DEV` (compiler, libraries, headers): ARM64 first, then 68K | afoe |  |
 | ⬜ | Layer `SDK` (sources) | afoe |  |
 | ✅ | `DEVTOOLS/q9makefile` with the add-on package `flux` (QEMU with Q9 devices, ARM64 launchers, Q9-Flux-68k), `install` into `DEVTOOLS/<host>/BIN` | afoe | Q9SDK (this PR), Q9-Flux #11 |
-| ⬜ | Add-on package `drivewire` (DriveWire server for RV64 and DriveWire drives) | afoe |  |
+| ✅ | Add-on package `drivewire` (DriveWire server for RV64 and DriveWire drives) | afoe | Q9SDK #82 |
 | ⬜ | Self-contained `flux`: QEMU configured slim (only `aarch64-softmmu`, no SDL, gnutls, capstone, slirp, PNG/JPEG …), remaining libraries (glib, pixman) in the package with rewritten load paths; today the package needs the Homebrew libraries of `REQUIRES.txt` | afoe |  |
-| ⬜ | `q9emu`: one launcher for all emulators; lists the installed emulators without arguments | afoe |  |
+| ✅ | `q9emu`: one launcher for all emulators; lists the installed emulators without arguments | afoe | Q9SDK (this PR), Q9-Flux #13 (`--q9-info`) |
 | ⬜ | BSP `68K/CB030`: own start-up code (Q9-Boot) instead of the Microware ROM; needs Q9-OS issue #111 (q9sh 68k build) | afoe |  |
 | ⬜ | BSP `ARM32/PIZERO` after `TGT-13`; TinyUSB fetched like ARM64 | afoe, Boisy | Q9-OS #113 |
 | ⬜ | Planned ports: `68K/68EN360/VINCULUM`, `68K/68000/TINY68K`, RV32 board, `X86/N100/RJ44` | afoe |  |
