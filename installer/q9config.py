@@ -227,6 +227,8 @@ def enter_environment(kconf, remove=False):
         '# Q9 SDK: the command q9, Q9SDK, PATH and the settings of this machine (q9env.sh)',
         f'case ":$PATH:" in *":{bindir}:"*) ;; *) PATH="{bindir}:$PATH" ;; esac',
         'export PATH',
+        '# zsh would take "q9 -?" for a file pattern',
+        '[ -n "${ZSH_VERSION:-}" ] && alias q9="noglob q9"',
         f'[ -f "{q9env}" ] && Q9ENV_QUIET=1 . "{q9env}"']
     settings = [] if remove else env_lines(kconf)
     for path, lines in ((start, start_lines), (local, settings)):

@@ -302,6 +302,18 @@ class InstallerEnvironmentTest(unittest.TestCase):
                                  capture_output=True, text=True, env=dict(os.environ, HOME=str(home)))
             self.assertTrue(out.stdout.startswith(f'{HERE.parent}\n'), out.stdout + out.stderr)
             self.assertIn('q9 emu', out.stdout)
+            # without a command, and with -? (zsh: noglob alias in the start file)
+            for args in ([], ['-?']):
+                out = subprocess.run([str(launcher), *args], capture_output=True, text=True)
+                self.assertEqual(out.returncode, 0)
+                self.assertIn('usage: q9 <command>', out.stdout)
+            if shutil.which('zsh'):
+                # an interactive zsh reads ~/.zshrc (aliases count from the next line on)
+                env = dict(os.environ, HOME=str(home))
+                env.pop('ZDOTDIR', None)
+                out = subprocess.run(['zsh', '-i', '-c', 'q9 -?'], capture_output=True,
+                                     text=True, env=env, stdin=subprocess.DEVNULL)
+                self.assertIn('usage: q9 <command>', out.stdout, out.stderr)
             self.assertEqual(subprocess.run([str(launcher), 'bogus'], capture_output=True).returncode, 2)
             self.assertEqual(self.run_env(home, '/bin/zsh', config, '--remove').returncode, 0)
             self.assertEqual((home / '.zshrc').read_text(), 'export MINE=1\n')

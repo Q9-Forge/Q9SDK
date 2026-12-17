@@ -15,14 +15,15 @@
 #                q9 update          fetch the newest SDK (git pull, or q9get.sh for an archive)
 #                q9 env [--remove]  enter (or take out) the environment and this command
 #                q9 sdk             print the folder of the SDK, e.g. cd "$(q9 sdk)"
-#                q9 help            this text
+#                q9 help            this text (also: q9 without a command, q9 -?)
 # Owner:       afoe
-# Version:     0.1
+# Version:     0.2
 #
 # Edition History:
 #   #  Date        Comments                                                         By
 #   -- ----------  ---------------------------------------------------------------  ---
 #   1  2026-12-18  First version                                                    afoe
+#   2  2026-12-18  Help with the SDK folder; also for q9 without a command, q9 -?   afoe
 #-------------------------------------------------------------------------------------------------
 set -eu
 
@@ -66,6 +67,8 @@ case "$command" in
     sdk)
         echo "$Q9SDK" ;;
     help|-h|--help|-\?)
+        echo "q9 - the Q9 SDK from any folder (SDK: $Q9SDK)"
+        echo
         echo "usage: q9 <command> [arguments]"
         usage ;;
     *)
