@@ -5,14 +5,15 @@
 # Description: Boot test of a distribution (DOC/05_ports.md): starts the given command (the
 #              start script RUN/run.sh of a port), waits for the shell prompt, runs check commands
 #              and stops the system with halt. Used by the target test of the BSPs.
-#              Usage: boot_dist.py [--pty] [--prompt TEXT] [--timeout S] [--check COMMAND=TEXT]...
-#                     -- CMD...
+#              Usage: boot_dist.py [--pty] [--prompt TEXT] [--timeout S] [--check-timeout S]
+#                     [--check COMMAND=TEXT]... -- CMD...
 #              --pty gives the command a pseudo terminal instead of pipes (emulators that need a
-#              terminal, e.g. q9.exe).
+#              terminal, e.g. q9.exe). --check-timeout is the time of each check (default 30 s;
+#              a native compile on an emulated 68030 needs minutes).
 #              Without --check: "echo q9-boot-check" must print q9-boot-check, mdir must list init.
 #              Exit code 0 if every check passes, 1 otherwise, 2 on a usage error.
 # Owner:       afoe / cla
-# Version:     0.12
+# Version:     0.13
 #
 # This file is part of the Q9-Forge repository. See https://github.com/Q9-Forge.
 #
@@ -24,6 +25,7 @@
 # 26-12-16| 0.11| Command in its own process group; stop ends the whole group (emulator   | cla
 #         |     | and DriveWire server started by a start script)                          |
 # 26-12-17| 0.12| --pty: console through a pseudo terminal (q9.exe of the port CB030)     | cla
+# 26-12-17| 0.13| --check-timeout: time of each check (DEV test of 68K compiles natively)  | cla
 #---------+-----+--------------------------------------------------------------------------+------
 import argparse
 import os
@@ -147,6 +149,8 @@ def main():
                         help='console through a pseudo terminal instead of pipes')
     parser.add_argument('--prompt', default='q9$ ', help='shell prompt (default "q9$ ")')
     parser.add_argument('--timeout', type=float, default=90, help='seconds to reach the prompt')
+    parser.add_argument('--check-timeout', type=float, default=30,
+                        help='seconds for each check (default 30)')
     parser.add_argument('--check', action='append', metavar='COMMAND=TEXT',
                         help='command and text its output must contain (repeatable)')
     parser.add_argument('command', nargs='+', help='start command, after --')
@@ -167,7 +171,7 @@ def main():
             return 1
         print('ok    boot to the prompt')
         for command, expected in checks:
-            completed, output = console.run(command, 30)
+            completed, output = console.run(command, args.check_timeout)
             good = completed and expected in output
             print(('ok    ' if good else 'FAIL  ') + command +
                   ('' if good else '  [' + output.strip()[-300:] + ']'))

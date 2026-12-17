@@ -1,25 +1,88 @@
 #-------------------------------------------------------------------------------------------------
 # File:        q9makefile
 #
-# Description: Architecture 68K: builds the distributions of its ports.
-#              Targets other than help (boot, min, dist, zip, all, clean) run in every port below;
-#              qmake without a target lists them and the ports (DOC/05_ports.md).
+# Description: Architecture 68K: builds the distributions of its ports and the DEV layer of the
+#              architecture (native compiler, libraries, headers; DOC/05_ports.md).
+#              Targets other than help and dev (boot, min, media, dist, zip, all, test, clean) run
+#              in every port below first; all, test and clean then also handle the DEV layer.
+#              The compiler is built once by the image build of the port CB030 (Q9-OS
+#              tools/image/68k/mk_full_image.sh): its /dd tree holds MIN and DEV, the port keeps
+#              MIN, dev takes the rest. qmake without a target lists the targets and the ports.
 # Owner:       afoe / cla
-# Version:     0.1
+# Version:     0.2
 #
 # Edition History:
 #   #  Date        Comments                                                         By
 #   -- ----------  ---------------------------------------------------------------  ---
 #   1  2026-12-17  First version                                                    cla
+#   2  2026-12-17  DEV layer: dev, and dev in all, test, clean                      cla
 #-------------------------------------------------------------------------------------------------
 
 [global]
 SUBDIRS = PORTS
 
+# Sources, tools and output; each can be overridden from the environment or with -D
+Q9_QCC = $(Q9SDK)/SRC/Q9-QCC
+Q9_TOOLS = $(Q9SDK)/SRC/Q9-Tools
+Q9_DIST = $(Q9SDK)/../Q9-Dist
+VERSION = dev
+RBF = $(Q9_TOOLS)/DEVELOPMENT/rbf/rbf
+BOOT_DIST = $(Q9SDK)/tests/boot_dist.py
+DISK_SIZE = 32M
+COMPILE_TIMEOUT = 1800
+
+# The port whose image build provides the compiler, and the DEV layer
+PORT_WORK = $(Q9_DIST)/.work/68K/CB030
+PORT_OUT = $(Q9_DIST)/68K/CB030
+DEV_WORK = $(Q9_DIST)/.work/68K/DEV
+DEV_OUT = $(Q9_DIST)/68K/DEV
+DEV_ZIP = $(Q9_DIST)/ZIP/q9-68k-dev-$(VERSION).zip
+DEV_CMDS = qcc qcpp qcir qir68k qo68k qost qr68k ql68k qlib qmake
+
 help:
 	echo "Architecture 68K"
 	echo "  qmake boot | min | media | dist | zip | all | clean    run the target in every port below"
-	echo "  qmake test     boot every port that has an emulator and check it"
+	echo "  qmake dev      DEV layer: qcc and its stages, qmake, DEFS, LIBS, CMDS_QCC, SYS/qcc.conf,"
+	echo "                 SYS/qmake.conf -> $(DEV_OUT), q9-68k-dev-$(VERSION).zip (unpacks into /dd);"
+	echo "                 needs the image build of CB030 (qmake boot there, or qmake all here)"
+	echo "  qmake all      every port, then the DEV layer"
+	echo "  qmake test     boot every port that has an emulator; then compile and run a program"
+	echo "                 natively on CB030 with the DEV layer (Q9-Flux-68k)"
 	echo "Ports:"
 	sh -c 'for f in `find . -mindepth 2 -name q9makefile | LC_ALL=C sort`; do grep -q "^PORT_NAME" "$f" || continue; d=${f#./}; d=${d%/q9makefile}; k=`sed -n "s/^PORT_KIND = //p" "$f"`; a=`sed -n "s/^PORT_ADDONS = //p" "$f"`; case "$a" in ""|none) a= ;; *) a=", add-on $a" ;; esac; printf "  %-30s %s%s\\n" "$d" "$k" "$a"; done'
 	echo "In a port folder, qmake lists the targets of that port."
+
+all: dev
+
+dev:
+	sh -c 'test -d "$(PORT_WORK)/img/DD/LIBS" || { echo "no compiler build yet: qmake boot in PORTS/68030/CB030 (or qmake all here)" >&2; exit 1; }'
+	rm -rf "$(DEV_WORK)" "$(DEV_OUT)"
+	mkdir -p "$(DEV_WORK)" "$(DEV_OUT)/CMDS" "$(DEV_OUT)/SYS"
+	cp -R "$(PORT_WORK)/img/DD/DEFS" "$(PORT_WORK)/img/DD/LIBS" "$(PORT_WORK)/img/DD/CMDS_QCC" "$(DEV_OUT)/"
+	sh -c 'cd "$(PORT_WORK)/img/DD" && cp SYS/qcc.conf SYS/qmake.conf "$(DEV_OUT)/SYS/" && for c in $(DEV_CMDS); do cp "CMDS/$c" "$(DEV_OUT)/CMDS/" || exit 1; done'
+	sh -c 'cd "$(DEV_OUT)" && for m in "$(Q9_DIST)"/68K/*/MEDIA/MIN; do [ -d "$m" ] || continue; find . -type f | while read f; do if [ -e "$m/$f" ]; then echo "DEV and $m both hold $f" >&2; exit 1; fi; done || exit 1; done'
+	sh -c 'cd "$(DEV_OUT)" && find . -type f | LC_ALL=C sort | xargs shasum -a 256' > "$(DEV_WORK)/DEV-SHA256SUMS"
+	mv "$(DEV_WORK)/DEV-SHA256SUMS" "$(DEV_OUT)/DEV-SHA256SUMS"
+	echo "layer     DEV 68K" > "$(DEV_OUT)/DEV-BUILD.txt"
+	echo "version   $(VERSION)" >> "$(DEV_OUT)/DEV-BUILD.txt"
+	date -u "+date      %Y-%m-%d %H:%M:%S UTC" >> "$(DEV_OUT)/DEV-BUILD.txt"
+	sh -c 'sed -n "s/^Q9-OS /Q9-OS /p" "$(PORT_OUT)/BUILD.txt" 2>/dev/null' >> "$(DEV_OUT)/DEV-BUILD.txt"
+	echo "Q9-QCC    `git -C "$(Q9_QCC)" describe --always --dirty`" >> "$(DEV_OUT)/DEV-BUILD.txt"
+	echo "Q9SDK     `git describe --always --dirty`" >> "$(DEV_OUT)/DEV-BUILD.txt"
+	mkdir -p "$(Q9_DIST)/ZIP"
+	rm -f "$(DEV_ZIP)"
+	sh -c 'cd "$(DEV_OUT)" && zip -qrX "$(DEV_ZIP)" .'
+	echo "Built $(DEV_ZIP)"
+
+test:
+	mkdir -p "$(DEV_WORK)"
+	sh -c 'if [ -x "$(PORT_OUT)/RUN/run.sh" ] && [ -x "$(DEV_OUT)/CMDS/qcc" ]; then rm -f "$(DEV_WORK)/skip"; else touch "$(DEV_WORK)/skip"; echo "DEV test skipped: needs qmake dist in PORTS/68030/CB030 and qmake dev"; fi'
+	sh -c '[ -f "$(DEV_WORK)/skip" ] || { rm -rf "$(DEV_WORK)/test" && cp -R "$(PORT_OUT)" "$(DEV_WORK)/test" && cp -R "$(DEV_OUT)/." "$(DEV_WORK)/test/MEDIA/MIN/" && rm -f "$(DEV_WORK)/test/MEDIA/MIN/DEV-BUILD.txt" "$(DEV_WORK)/test/MEDIA/MIN/DEV-SHA256SUMS"; }'
+	sh -c '[ -f "$(DEV_WORK)/skip" ] || printf "#include <stdio.h>\r\rint main(void)\r{\r    puts(\"hello from native qcc\");\r    return 0;\r}\r" > "$(DEV_WORK)/test/MEDIA/MIN/hello.c"'
+	sh -c '[ -f "$(DEV_WORK)/skip" ] || { rm -f "$(DEV_WORK)/test/MEDIA/disk.img" && python3 "$(RBF)" create "$(DEV_WORK)/test/MEDIA/disk.img" --format os9-68k --sector-size 512 --size "$(DISK_SIZE)" --label Q9CB030 --tree "$(DEV_WORK)/test/MEDIA/MIN" > /dev/null; }'
+	sh -c '[ -f "$(DEV_WORK)/skip" ] || python3 "$(BOOT_DIST)" --pty --prompt "$ " --timeout 90 --check-timeout "$(COMPILE_TIMEOUT)" --check "qcc -o /dd/CMDS_QCC/hello /dd/hello.c=hello" --check "/dd/CMDS_QCC/hello=hello from native qcc" --check "qmake -?=Usage" -- sh "$(DEV_WORK)/test/RUN/run.sh"'
+	rm -rf "$(DEV_WORK)/test" "$(DEV_WORK)/skip"
+
+clean:
+	rm -rf "$(DEV_WORK)" "$(DEV_OUT)"
+	rm -f "$(DEV_ZIP)"
