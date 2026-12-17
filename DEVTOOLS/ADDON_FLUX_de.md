@@ -36,13 +36,18 @@ neben den Programmen bleiben.
    QEMU-Submodul holen, Q9-Overlays einspielen (`Q9-Flux-Devices/DHF/qemu/setup.py`,
    `Q9-Flux-PI400/qemu/setup.py`), `configure` (nur beim ersten Mal) und `ninja` –
    beim ersten Mal einige Minuten;
+   QEMU wird außerdem neu konfiguriert, wenn sich `QEMU_OPTIONS` geändert hat
+   (festgehalten in `build/q9-qemu-options.txt`). Es wird schlank konfiguriert: nur, was
+   flux nutzt (cocoa-Fenster, pixman, capstone, slirp), ohne SDL und seine Bildformate,
+   TLS, VNC, curl, ssh, libusb, curses, GTK, OpenGL und Spice;
 2. prüft, dass das QEMU das Gerät `q9-dhf` und das Pi-400-Modell kennt;
 3. baut `q9.exe` (`make native` in `Q9-Flux-68k`);
 4. stellt das Paket in `Q9-Dist/ADDONS/flux-<host>` zusammen;
 5. macht es mit `q9bundle.py` eigenständig: alle Bibliotheken außerhalb des
    Systems (rekursiv) nach `lib/`, Ladebefehle auf `@executable_path/lib` und
-   `@loader_path` umgeschrieben, neu signiert (ad hoc); SDL3, das `sdl2-compat`
-   erst zur Laufzeit lädt, kommt als `lib/libSDL3.dylib` dazu. Danach darf kein
+   `@loader_path` umgeschrieben, neu signiert (ad hoc); linkt ein Programm SDL2
+   (`sdl2-compat`), kommt SDL3, das es erst zur Laufzeit lädt, als
+   `lib/libSDL3.dylib` dazu. Danach darf kein
    Programm mehr etwas aus `/opt/homebrew` laden (geprüft mit
    `DYLD_PRINT_LIBRARIES`);
 6. schreibt die ZIP-Datei `q9-flux-<host>-<version>.zip`.

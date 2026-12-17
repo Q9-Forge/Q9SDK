@@ -27,10 +27,13 @@ silicon) and load their libraries from `lib/` beside them (`@executable_path/lib
 Homebrew is not needed to run them. `lib/` must stay beside the programs.
 
 Build: `qmake flux` in `$Q9SDK/DEVTOOLS`. It builds QEMU from `SRC/Q9-Flux` with the DHF and
-Pi 400 overlays if the existing build lacks either of them, and
+Pi 400 overlays if the existing build lacks either of them or was configured with other
+`QEMU_OPTIONS` (kept in `build/q9-qemu-options.txt`). QEMU is configured slim: only what
+flux uses (the cocoa window, pixman, capstone, slirp), without SDL and its image codecs,
+TLS, VNC, curl, ssh, libusb, curses, GTK, OpenGL or Spice. It also builds
 `q9.exe`, then `q9bundle.py` copies every library outside the system (recursively) into
 `lib/`, rewrites the load commands to `@executable_path/lib` and `@loader_path` and signs
-again (ad hoc); SDL3, which `sdl2-compat` loads only at run time, is added as
-`lib/libSDL3.dylib`. Afterwards no program may load anything from `/opt/homebrew`
+again (ad hoc); if a program links SDL2 (`sdl2-compat`), SDL3, which it loads only at run
+time, is added as `lib/libSDL3.dylib`. Afterwards no program may load anything from `/opt/homebrew`
 (checked with `DYLD_PRINT_LIBRARIES`). Building still needs the Homebrew packages QEMU
 and `q9.exe` link against; only the finished package works without them.

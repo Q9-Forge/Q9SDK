@@ -11,7 +11,7 @@
 #              model (RV64/VIRT). install also puts q9emu there, the launcher for all emulators.
 #              Run qmake without a target for the list of targets.
 # Owner:       afoe / cla
-# Version:     0.7
+# Version:     0.8
 #
 # Edition History:
 #   #  Date        Comments                                                         By
@@ -24,6 +24,8 @@
 #   6  2026-12-17  flux self-contained (q9bundle.py, lib/); install copies lib/       cla
 #   7  2026-12-17  flux: QEMU with the Q9 Pi 400 model (Q9-Flux-PI400/qemu), rebuilt  afoe
 #                  when it lacks it; fat (SD image tool) in the package
+#   8  2026-12-17  Slim QEMU: only the features flux uses (cocoa, pixman, capstone,  afoe
+#                  slirp); reconfigured when QEMU_OPTIONS change (build/q9-qemu-options.txt)
 #-------------------------------------------------------------------------------------------------
 
 [global]
@@ -37,9 +39,11 @@ Q9_DIST = $(Q9SDK)/../Q9-Dist
 VERSION = dev
 
 PI400 = $(Q9_FLUX)/Q9-Flux-PI400
-# apple-gfx (paravirtualized graphics for macOS guests) is not needed and its API is obsolete
-# in the macOS 27 SDK; QEMU 11.1.1 does not build with it there
-QEMU_OPTIONS = --disable-pvg
+# Only what flux uses: the cocoa window (PI400 screen), pixman, capstone (-d in_asm), slirp;
+# no SDL/SDL_image (and their image codecs), TLS, VNC, curl, ssh, libusb, curses, GTK, OpenGL,
+# Spice, D-Bus display or network block drivers. apple-gfx (pvg) does not build with the
+# macOS 27 SDK. A change here reconfigures the QEMU build (q9-qemu-options.txt in build/).
+QEMU_OPTIONS = --disable-pvg --enable-cocoa --disable-sdl --disable-sdl-image --disable-gnutls --disable-nettle --disable-gcrypt --disable-png --disable-vnc --disable-curl --disable-libssh --disable-libusb --disable-curses --disable-auth-pam --disable-zstd --disable-bzip2 --disable-gtk --disable-opengl --disable-spice --disable-dbus-display --disable-lzo --disable-snappy --disable-libcbor --disable-smartcard --disable-u2f --disable-libiscsi --disable-libnfs --disable-rbd --disable-virglrenderer --disable-blkio --disable-guest-agent --disable-tools
 QEMU_BIN = $(PI400)/build/qemu-system-aarch64
 FLUX68K_BIN = $(Q9_FLUX)/Q9-Flux-68k/build/macos/q9.exe
 FLUX_WORK = $(Q9_DIST)/.work/ADDONS/flux
@@ -72,7 +76,9 @@ help:
 	echo "Sources: $(Q9_FLUX), $(DRIVEWIRE)"
 
 flux:
-	sh -c 'if test -x "$(QEMU_BIN)" && "$(QEMU_BIN)" -device help | grep -q q9-dhf && "$(QEMU_BIN)" -machine raspi4b,help | grep -q pi400=; then :; else git -C "$(Q9_FLUX)" submodule update --init Q9-Flux-PI400/third_party/qemu && cd "$(Q9_FLUX)" && python3 Q9-Flux-Devices/DHF/qemu/setup.py && python3 Q9-Flux-PI400/qemu/setup.py && mkdir -p "$(PI400)/build" && cd "$(PI400)/build" && { test -f build.ninja || ../third_party/qemu/configure --target-list=aarch64-softmmu --disable-docs $(QEMU_OPTIONS); } && ninja qemu-system-aarch64; fi'
+	mkdir -p "$(PI400)/build"
+	echo "$(QEMU_OPTIONS)" > "$(PI400)/build/q9-qemu-options.want"
+	sh -c 'cd "$(PI400)/build" && if test -x "$(QEMU_BIN)" && "$(QEMU_BIN)" -device help | grep -q q9-dhf && "$(QEMU_BIN)" -machine raspi4b,help | grep -q pi400= && cmp -s q9-qemu-options.want q9-qemu-options.txt; then :; else git -C "$(Q9_FLUX)" submodule update --init Q9-Flux-PI400/third_party/qemu && (cd "$(Q9_FLUX)" && python3 Q9-Flux-Devices/DHF/qemu/setup.py && python3 Q9-Flux-PI400/qemu/setup.py) && rm -f q9-qemu-options.txt && ../third_party/qemu/configure --target-list=aarch64-softmmu --disable-docs `cat q9-qemu-options.want` && mv q9-qemu-options.want q9-qemu-options.txt && ninja qemu-system-aarch64; fi'
 	sh -c '"$(QEMU_BIN)" -device help | grep -q q9-dhf || { echo "$(QEMU_BIN) lacks the device q9-dhf" >&2; exit 1; }'
 	sh -c '"$(QEMU_BIN)" -machine raspi4b,help | grep -q pi400= || { echo "$(QEMU_BIN) lacks the Q9 Pi 400 model" >&2; exit 1; }'
 	sh -c 'cd "$(Q9_FLUX)/Q9-Flux-68k" && make native'
@@ -82,7 +88,7 @@ flux:
 	cp "$(FAT)" "$(FLUX_OUT)/fat"
 	chmod +x "$(FLUX_OUT)/fat"
 	cp ADDON_FLUX.md ADDON_FLUX_de.md "$(FLUX_OUT)/"
-	sh -c 'sdl3="`brew --prefix sdl3 2>/dev/null`/lib/libSDL3.0.dylib"; if [ -f "$sdl3" ]; then python3 q9bundle.py "$(FLUX_OUT)" --extra "$sdl3=libSDL3.dylib" qemu-system-aarch64 q9.exe; else python3 q9bundle.py "$(FLUX_OUT)" qemu-system-aarch64 q9.exe; fi'
+	sh -c 'sdl3="`brew --prefix sdl3 2>/dev/null`/lib/libSDL3.0.dylib"; if [ -f "$sdl3" ] && otool -L "$(FLUX_OUT)/qemu-system-aarch64" "$(FLUX_OUT)/q9.exe" | grep -q libSDL2; then python3 q9bundle.py "$(FLUX_OUT)" --extra "$sdl3=libSDL3.dylib" qemu-system-aarch64 q9.exe; else python3 q9bundle.py "$(FLUX_OUT)" qemu-system-aarch64 q9.exe; fi'
 	sh -c 'cd "$(FLUX_OUT)" && for c in "qemu-system-aarch64 --version" "q9.exe --q9-info"; do if DYLD_PRINT_LIBRARIES=1 ./$c 2>&1 | grep -q "dyld.*/opt/homebrew"; then echo "$c: still loads Homebrew libraries" >&2; exit 1; fi; done'
 	echo "The programs of flux need no Homebrew packages: their libraries are in lib/." > "$(FLUX_OUT)/REQUIRES.txt"
 	echo "add-on    flux $(HOST)" > "$(FLUX_OUT)/BUILD.txt"
