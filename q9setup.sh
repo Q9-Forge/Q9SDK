@@ -7,7 +7,7 @@
 #              booting the pure Q9 x86 image (x86, run-x86, test-x86), and running quick SDK tests
 #              (test). Performs no downloads, never uses sudo, and contains no hard-coded user paths.
 # Owner:       gud / afoe
-# Version:     0.11
+# Version:     0.12
 #
 # This file is part of the Q9-Forge repository. See https://github.com/Q9-Forge.
 #
@@ -18,9 +18,10 @@
 # 26-12-07| 0.10| Initial version                                                          | gud
 # 26-12-07| 0.11| Build ARM64 host DEVTOOLS (qirarm64, qoarm64, qrarm64, qlarm64) in       | gud
 #         |     | devtools command directly into $Q9SDK/DEVTOOLS/$Q9_HOSTDIR/BIN/          |
+# 26-12-18| 0.12| env: q9env.sh into the shell start file (q9install.sh env)                | afoe
 #---------+-----+--------------------------------------------------------------------------+------
 #
-# Usage: ./q9setup.sh [--dry-run] [--repos-dir DIR] <check|devtools|x86|run-x86|test-x86|test>
+# Usage: ./q9setup.sh [--dry-run] [--repos-dir DIR] <check|env|devtools|x86|run-x86|test-x86|test>
 set -eu
 
 here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
@@ -37,6 +38,9 @@ Usage: ./q9setup.sh [options] <command>
 
 Commands:
   check       Run ./q9doctor.sh to inspect host tools, repos, DEVTOOLS and targets
+  env         Enter q9env.sh into the shell start file (.zshrc, .bashrc ...) and the
+              settings of the installer choice into ~/.config/q9/env.sh; env --remove
+              takes both out (./q9install.sh env)
   devtools    Build host DEVTOOLS (qmake, Q9-QCC 68k + ARM64 toolchains, host Q9-Tools)
               into $Q9SDK/DEVTOOLS/$Q9_HOSTDIR/BIN/
   x86         Build the pure Q9 x86 image (q9kernel.elf, bootfile, disk.img) into
@@ -64,7 +68,7 @@ while [ "$#" -gt 0 ]; do
         -h|--help)
             usage
             exit 0 ;;
-        check|devtools|x86|run-x86|test-x86|test)
+        check|env|devtools|x86|run-x86|test-x86|test)
             cmd=$1
             shift
             break ;;
@@ -135,6 +139,13 @@ detect_host
 host_bin="$Q9SDK/DEVTOOLS/$Q9_HOSTDIR/BIN"
 
 case "$cmd" in
+    env)
+        if [ "$dry_run" -eq 1 ]; then
+            printf '[dry-run] %s\n' "sh $here/q9install.sh env $*"
+            exit 0
+        fi
+        exec sh "$here/q9install.sh" env "$@" ;;
+
     check)
         if [ -n "$repos_dir" ]; then
             exec sh "$here/q9doctor.sh" --repos-dir "$repos_dir" "$@"

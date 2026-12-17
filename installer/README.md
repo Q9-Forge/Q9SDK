@@ -13,11 +13,13 @@ sudo apt install -y curl && curl -fsSL https://raw.githubusercontent.com/Q9-Forg
 ```
 
 ```sh
-./q9install.sh                  # menu, then a summary of the choice
+./q9install.sh                  # menu, summary, then env
 ./q9install.sh menuconfig       # only the menu
 ./q9install.sh profiles         # ready-made choices in configs/
 ./q9install.sh defconfig sdk    # take one of them
 ./q9install.sh summary          # what is chosen and what will be set up
+./q9install.sh env              # q9env.sh into .zshrc/.bashrc, settings into ~/.config/q9/env.sh
+./q9install.sh env --remove     # take both out again
 python3 installer/test_install.py
 ```
 

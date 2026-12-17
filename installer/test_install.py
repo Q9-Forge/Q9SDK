@@ -7,7 +7,7 @@
 #              the profiles in configs/ and the package plan per host. Runs without a terminal.
 #              Usage: python3 installer/test_install.py
 # Owner:       afoe
-# Version:     0.3
+# Version:     0.4
 #
 # Edition History:
 #   #  Date        Comments                                                         By
@@ -15,6 +15,7 @@
 #   1  2026-12-17  First version                                                    afoe
 #   2  2026-12-17  q9get.sh: fetch, refresh, foreign folders, archives without SDK  afoe
 #   3  2026-12-17  Q9_INSTALL_HOST/Q9_INSTALL_CONFIG apart from q9env.sh            afoe
+#   4  2026-12-18  env: start file per shell, settings, enter twice, remove         afoe
 #-------------------------------------------------------------------------------------------------
 import os
 import shutil
@@ -189,6 +190,64 @@ class InstallerMenuTest(unittest.TestCase):
             # An archive without a Q9 SDK is refused
             self.assertEqual(get(Path(tmp, 'new'), empty).returncode, 2)
             self.assertFalse((Path(tmp, 'new') / 'Kconfig').exists())
+
+
+class InstallerEnvironmentTest(unittest.TestCase):
+    """q9install.sh env: q9env.sh in the shell start file, choice settings in env.sh."""
+
+    def run_env(self, home, shell, config, *args):
+        env = dict(os.environ, HOME=str(home), SHELL=shell, Q9_INSTALL_CONFIG=str(config))
+        env.pop('Q9_LOCAL_ENV', None)
+        return subprocess.run(['sh', str(HERE.parent / 'q9install.sh'), 'env', *args],
+                              capture_output=True, text=True, env=env)
+
+    def test_start_file_per_shell(self):
+        self.assertEqual(q9config.shell_start_file('/h', '/bin/zsh', 'Darwin').name, '.zshrc')
+        self.assertEqual(q9config.shell_start_file('/h', '/bin/bash', 'Linux').name, '.bashrc')
+        self.assertEqual(q9config.shell_start_file('/h', '/bin/bash', 'Darwin').name,
+                         '.bash_profile')
+        self.assertEqual(q9config.shell_start_file('/h', '/bin/dash', 'Linux').name, '.profile')
+
+    def test_settings_follow_the_choice(self):
+        kconf = menu('MACOS_ARM64', 'CONFIG_LEVEL_DEV=y', 'CONFIG_TARGET_CB030=y',
+                     'CONFIG_CROSS_ARM64=y', 'CONFIG_TARGET_PI400=y', 'CONFIG_MICROWARE_XCC=y',
+                     'CONFIG_MICROWARE_PATH="/Volumes/MW"')
+        text = '\n'.join(q9config.env_lines(kconf))
+        self.assertIn('/opt/homebrew/opt/llvm/bin', text)
+        self.assertIn('MWOS_HOST="/Volumes/MW"', text)
+        self.assertIn('EXT_CC=$MWOS_HOST/DOS/BIN/xcc.exe', text)
+        linux = menu('LINUX_X86_64', 'CONFIG_LEVEL_DEV=y', 'CONFIG_CROSS_ARM64=y',
+                     'CONFIG_TARGET_PI400=y')
+        self.assertEqual(q9config.env_lines(linux), [])
+
+    def test_enter_twice_and_remove(self):
+        with tempfile.TemporaryDirectory() as home:
+            home = Path(home)
+            (home / '.zshrc').write_text('export MINE=1\n')
+            local = home / '.config' / 'q9' / 'env.sh'
+            local.parent.mkdir(parents=True)
+            local.write_text('WINE=/my/wine\n')
+            config = home / 'q9.config'
+            config.write_text('CONFIG_LEVEL_DEV=y\nCONFIG_TARGET_CB030=y\n'
+                              'CONFIG_MICROWARE_NATIVE_CC=y\nCONFIG_MICROWARE_PATH="/mw"\n')
+            for _ in range(2):
+                self.assertEqual(self.run_env(home, '/bin/zsh', config).returncode, 0)
+            rc = (home / '.zshrc').read_text()
+            self.assertTrue(rc.startswith('export MINE=1\n'))
+            self.assertEqual(rc.count(q9config.BLOCK_BEGIN), 1)
+            self.assertIn('Q9ENV_QUIET=1 . "' + str(HERE.parent / 'q9env.sh'), rc)
+            settings = local.read_text()
+            self.assertTrue(settings.startswith('WINE=/my/wine\n'))
+            self.assertIn('MWOS_HOST="/mw"', settings)
+            # A new shell has Q9SDK, says nothing, and keeps its own settings
+            out = subprocess.run(['sh', '-c', f'. "{home}/.zshrc"; echo "$Q9SDK|$MWOS_HOST|$MINE"'],
+                                 capture_output=True, text=True, env=dict(os.environ, HOME=str(home)))
+            self.assertEqual(out.stdout.strip(), f'{HERE.parent}|/mw|1')
+            self.assertEqual(out.stderr, '')
+            self.assertEqual(self.run_env(home, '/bin/zsh', config, '--remove').returncode, 0)
+            self.assertEqual((home / '.zshrc').read_text(), 'export MINE=1\n')
+            self.assertEqual(local.read_text(), 'WINE=/my/wine\n')
+            self.assertEqual(self.run_env(home, '/bin/zsh', config, 'bogus').returncode, 2)
 
 
 if __name__ == '__main__':
