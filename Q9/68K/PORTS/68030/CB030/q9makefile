@@ -5,18 +5,20 @@
 #              Describes the machine and builds its distribution into $(Q9_DIST)/68K/CB030 from the
 #              sources in Q9-Boot, Q9-OS, Q9-QCC and Q9-Tools: the boot ROM q9rom.bin (own start
 #              code of Q9-Boot plus the Q9 modules), the MIN layer and the CompactFlash disk
-#              disk.img (target media). Holds no source code (DOC/05_ports.md). Run qmake without
+#              disk.img (target media) with the boot file /dd/OS9Boot entered in LSN 0, which the
+#              start code loads in place of its ROM modules. Holds no source code (DOC/05_ports.md). Run qmake without
 #              a target for the list of targets.
 #              The 68k kernel is built with QCC of the SDK (Q9-OS kernel/kernel_68k/build.sh,
 #              Q9M_TOOLCHAIN=qcc, default of mk_full_image.sh); no Wine, no reference installation.
 # Owner:       afoe / cla
-# Version:     0.2
+# Version:     0.3
 #
 # Edition History:
 #   #  Date        Comments                                                         By
 #   -- ----------  ---------------------------------------------------------------  ---
 #   1  2026-12-17  First BSP: boot, min, media, dist, zip, start, test              cla
 #   2  2026-12-17  Kernel with QCC (Q9-OS #119): MWOS no longer needed              cla
+#   3  2026-12-17  media enters /dd/OS9Boot as boot file; test checks the CF boot   cla
 #-------------------------------------------------------------------------------------------------
 
 [global]
@@ -25,7 +27,7 @@ PORT_ARCH = 68K
 PORT_CPU = 68030
 PORT_NAME = CB030
 PORT_KIND = board
-PORT_BOOT = boot ROM q9rom.bin (512 KB flash at $FE000000): start code of Q9-Boot, then kernel and boot modules, copied to RAM at boot
+PORT_BOOT = boot ROM q9rom.bin (512 KB flash at $FE000000): start code of Q9-Boot, then kernel and boot modules; the start code loads the boot file /dd/OS9Boot from the CompactFlash (LSN 0) and uses the ROM modules only without one
 PORT_CONSOLE = DUART MC68681 port A, 19200 8N1
 PORT_DRIVE = /dd (CompactFlash, RBF with 512-byte sectors; qata, descriptors dd and c0)
 PORT_MODULES = Q9-OS tools/image/68k/mk_full_image.sh (kernel, init, os9p2, ioman, scf, rbf, pipeman, sc68681, qata, null, term, pipe, nil, dd, c0, sysgo)
@@ -91,7 +93,7 @@ min: boot
 
 media: min
 	rm -f "$(OUT)/MEDIA/disk.img"
-	python3 "$(RBF)" create "$(OUT)/MEDIA/disk.img" --format os9-68k --sector-size 512 --size "$(DISK_SIZE)" --label Q9CB030 --tree "$(OUT)/MEDIA/MIN"
+	sh -c 'B=; if [ -f "$(OUT)/MEDIA/MIN/OS9Boot" ]; then B=OS9Boot; fi; python3 "$(RBF)" create "$(OUT)/MEDIA/disk.img" --format os9-68k --sector-size 512 --size "$(DISK_SIZE)" --label Q9CB030 --tree "$(OUT)/MEDIA/MIN" ${B:+--boot "$B"}'
 
 dist: media
 	rm -rf "$(OUT)/RUN"
@@ -132,7 +134,7 @@ test:
 	rm -rf "$(WORK)/test"
 	mkdir -p "$(WORK)"
 	cp -R "$(OUT)" "$(WORK)/test"
-	python3 "$(BOOT_DIST)" --pty --prompt "$ " --timeout 90 --check "dir /dd/CMDS=list" --check "mdir=sc68681" --check "list /dd/SYS/password=super" --check "echo q9-boot-check=q9-boot-check" -- sh "$(WORK)/test/RUN/run.sh"
+	sh -c 'B=; if [ -f "$(WORK)/test/MEDIA/MIN/OS9Boot" ]; then B="--boot-text=boot file from CF"; fi; python3 "$(BOOT_DIST)" ${B:+"$B"} --pty --prompt "$ " --timeout 90 --check "dir /dd/CMDS=list" --check "mdir=sc68681" --check "list /dd/SYS/password=super" --check "echo q9-boot-check=q9-boot-check" -- sh "$(WORK)/test/RUN/run.sh"'
 	rm -rf "$(WORK)/test"
 
 clean:

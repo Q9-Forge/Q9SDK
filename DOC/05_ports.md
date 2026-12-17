@@ -159,7 +159,8 @@ can be built there.
 
 `start` runs the distribution in its emulator on the terminal; the BSP lists it in
 `INTERACTIVE`, which needs qmake 0.31. `test` boots a copy without a user and checks
-it with `tests/boot_dist.py`; ports without an emulator skip it, so `qmake test`
+it with `tests/boot_dist.py` (`--boot-text`: text the boot output must contain, e.g.
+where the boot ROM loaded the system from); ports without an emulator skip it, so `qmake test`
 in `Q9/` tests every port that can be tested.
 
 | Level | Makefile | Targets |
@@ -193,7 +194,7 @@ GNU GCC; the Pi Zero BSP waits for the move of its module format to clang (`TGT-
 
 | ARCH | CPU type | Port | Kind | Layers | Status |
 |---|---|---|---|---|---|
-| `68K` | `68030` | `CB030` | board (also Q9-Flux) | MIN, DEV | BSP (MIN), DEV layer of 68K, tested in Q9-Flux-68k (native qcc); own boot ROM (Q9-Boot); kernel built with QCC |
+| `68K` | `68030` | `CB030` | board (also Q9-Flux) | MIN, DEV | BSP (MIN), DEV layer of 68K, tested in Q9-Flux-68k (native qcc); own boot ROM (Q9-Boot), boots the boot file `/dd/OS9Boot` from the CompactFlash; kernel built with QCC |
 | `68K` | ? | `ATARI` | board | MIN, DEV | planned, model open |
 | `68K` | `68030` | `MVME147` | board | MIN, DEV | planned |
 | `X86` | `386` | `PC` | board (legacy BIOS PC, also QEMU `pc`) | MIN | BSP, tested in QEMU |

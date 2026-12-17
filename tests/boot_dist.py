@@ -6,14 +6,16 @@
 #              start script RUN/run.sh of a port), waits for the shell prompt, runs check commands
 #              and stops the system with halt. Used by the target test of the BSPs.
 #              Usage: boot_dist.py [--pty] [--prompt TEXT] [--timeout S] [--check-timeout S]
-#                     [--check COMMAND=TEXT]... -- CMD...
+#                     [--boot-text TEXT]... [--check COMMAND=TEXT]... -- CMD...
 #              --pty gives the command a pseudo terminal instead of pipes (emulators that need a
 #              terminal, e.g. q9.exe). --check-timeout is the time of each check (default 30 s;
-#              a native compile on an emulated 68030 needs minutes).
+#              a native compile on an emulated 68030 needs minutes). --boot-text: text the boot
+#              output before the first prompt must contain (e.g. where the boot ROM loaded the
+#              system from).
 #              Without --check: "echo q9-boot-check" must print q9-boot-check, mdir must list init.
 #              Exit code 0 if every check passes, 1 otherwise, 2 on a usage error.
 # Owner:       afoe / cla
-# Version:     0.13
+# Version:     0.14
 #
 # This file is part of the Q9-Forge repository. See https://github.com/Q9-Forge.
 #
@@ -26,6 +28,7 @@
 #         |     | and DriveWire server started by a start script)                          |
 # 26-12-17| 0.12| --pty: console through a pseudo terminal (q9.exe of the port CB030)     | cla
 # 26-12-17| 0.13| --check-timeout: time of each check (DEV test of 68K compiles natively)  | cla
+# 26-12-17| 0.14| --boot-text: text the boot output must contain (CB030 boot from CF)      | cla
 #---------+-----+--------------------------------------------------------------------------+------
 import argparse
 import os
@@ -151,6 +154,8 @@ def main():
     parser.add_argument('--timeout', type=float, default=90, help='seconds to reach the prompt')
     parser.add_argument('--check-timeout', type=float, default=30,
                         help='seconds for each check (default 30)')
+    parser.add_argument('--boot-text', action='append', default=[], metavar='TEXT',
+                        help='text the boot output before the prompt must contain (repeatable)')
     parser.add_argument('--check', action='append', metavar='COMMAND=TEXT',
                         help='command and text its output must contain (repeatable)')
     parser.add_argument('command', nargs='+', help='start command, after --')
@@ -170,6 +175,11 @@ def main():
             print('FAIL  boot to the prompt  [' + tail.strip() + ']')
             return 1
         print('ok    boot to the prompt')
+        boot_output = console.buffer.decode(errors='replace').replace('\r', '')
+        for text in args.boot_text:
+            good = text in boot_output
+            print(('ok    ' if good else 'FAIL  ') + 'boot output: ' + text)
+            failures += 0 if good else 1
         for command, expected in checks:
             completed, output = console.run(command, args.check_timeout)
             good = completed and expected in output
