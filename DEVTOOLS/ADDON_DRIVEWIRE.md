@@ -2,8 +2,9 @@
 
 German version: [ADDON_DRIVEWIRE_de.md](ADDON_DRIVEWIRE_de.md)
 
-The DriveWire server of Boisy Pitre ([DrPitre/DriveWire](https://github.com/DrPitre/DriveWire),
-the Swift host), for one development system (host). Ports without a Q9 device model for
+The DriveWire server of Boisy Pitre (the Swift host of
+[DrPitre/DriveWire](https://github.com/DrPitre/DriveWire); the SDK carries our fork
+[Q9-Forge/DriveWire](https://github.com/Q9-Forge/DriveWire) as the submodule `SRC/DriveWire`), for one development system (host). Ports without a Q9 device model for
 `/dd` (e.g. `RV64/VIRT`) reach the host folder through its RFM (remote file manager).
 
 | File | Purpose |
@@ -23,14 +24,14 @@ places.
 
 `qmake drivewire` in `$Q9SDK/DEVTOOLS`:
 
-1. clones DriveWire into `Q9-Dist/.work/src/DriveWire` if it is missing (a clone of its own,
-   no working copy of yours is touched) and checks out `origin/main`;
+1. takes the submodule `SRC/DriveWire` as it is checked out (`git submodule update --init`
+   if it is missing);
 2. builds the server with `swift build -c release --product drivewire-server`;
 3. checks that the server knows `--rfm-root`;
 4. puts the package together in `Q9-Dist/ADDONS/drivewire-<host>` and writes the ZIP file
    `q9-drivewire-<host>-<version>.zip`.
 
-`-DDRIVEWIRE=/path/to/DriveWire -DDRIVEWIRE_REF=none` builds another checkout as it is;
-`-DDRIVEWIRE_REF=<commit>` pins a version.
+`-DDRIVEWIRE=/path/to/DriveWire` builds another checkout.
 
-DriveWire has no licence file yet; until there is one, the package is for our own use.
+DriveWire has no licence file yet (to be agreed with Boisy Pitre); until there is one, the
+package is for our own use.

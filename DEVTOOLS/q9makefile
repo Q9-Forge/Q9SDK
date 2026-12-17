@@ -5,11 +5,11 @@
 #              (DOC/05_ports.md). First add-on: flux, the emulators we build ourselves (QEMU with
 #              the Q9 device models, the ARM64 launchers, Q9-Flux-68k). The package needs the
 #              Homebrew libraries the programs were linked with (REQUIRES.txt). Second add-on:
-#              drivewire, the DriveWire server of Boisy Pitre (DrPitre/DriveWire, Swift), which
-#              serves /dd to the ports without a Q9 device model (RV64/VIRT). Run qmake without
+#              drivewire, the DriveWire server of Boisy Pitre (Swift; submodule SRC/DriveWire,
+#              our fork of DrPitre/DriveWire), which serves /dd to the ports without a Q9 device model (RV64/VIRT). Run qmake without
 #              a target for the list of targets.
 # Owner:       afoe / cla
-# Version:     0.3
+# Version:     0.4
 #
 # Edition History:
 #   #  Date        Comments                                                         By
@@ -17,6 +17,7 @@
 #   1  2026-12-17  First version: add-on package flux, install                      cla
 #   2  2026-12-17  QEMU configured with --disable-pvg (macOS 27 SDK)                cla
 #   3  2026-12-16  Add-on package drivewire; install takes every package built      cla
+#   4  2026-12-17  drivewire built from the submodule SRC/DriveWire (fork)           cla
 #-------------------------------------------------------------------------------------------------
 
 [global]
@@ -38,11 +39,9 @@ FLUX_OUT = $(Q9_DIST)/ADDONS/flux-$(HOST_FILE)
 FLUX_ZIP = $(Q9_DIST)/ZIP/q9-flux-$(HOST_FILE)-$(VERSION).zip
 INSTALL_DIR = $(Q9SDK)/DEVTOOLS/$(HOST)/BIN
 
-# drivewire is built from a clone of its own (the default) so that no working copy is touched;
-# DRIVEWIRE_REF is checked out before the build, none builds the checkout as it is
-DRIVEWIRE_URL = https://github.com/DrPitre/DriveWire.git
-DRIVEWIRE = $(Q9_DIST)/.work/src/DriveWire
-DRIVEWIRE_REF = origin/main
+# drivewire is built from the submodule (Q9-Forge/DriveWire, a fork of DrPitre/DriveWire) as it
+# is checked out, like flux from SRC/Q9-Flux
+DRIVEWIRE = $(Q9SDK)/SRC/DriveWire
 DW_BIN = $(DRIVEWIRE)/swift/.build/release/drivewire-server
 DW_WORK = $(Q9_DIST)/.work/ADDONS/drivewire
 DW_OUT = $(Q9_DIST)/ADDONS/drivewire-$(HOST_FILE)
@@ -56,7 +55,6 @@ help:
 	echo "                 (builds QEMU first if $(QEMU_BIN) is missing: takes several minutes)"
 	echo "  qmake drivewire  add-on package drivewire: drivewire-server (DriveWire, RFM for /dd)"
 	echo "                 -> $(DW_OUT), q9-drivewire-$(HOST_FILE)-$(VERSION).zip"
-	echo "                 (clones $(DRIVEWIRE_URL) into $(DRIVEWIRE), checks out $(DRIVEWIRE_REF))"
 	echo "  qmake install  copy the programs of the packages built into $(INSTALL_DIR), where the"
 	echo "                 start scripts of the distributions find them"
 	echo "  qmake clean"
@@ -85,8 +83,7 @@ flux:
 	echo "Built $(FLUX_ZIP)"
 
 drivewire:
-	sh -c 'test -d "$(DRIVEWIRE)/.git" || { mkdir -p "`dirname "$(DRIVEWIRE)"`" && git clone -q "$(DRIVEWIRE_URL)" "$(DRIVEWIRE)"; }'
-	sh -c 'test "$(DRIVEWIRE_REF)" = none || { git -C "$(DRIVEWIRE)" fetch -q origin && git -C "$(DRIVEWIRE)" checkout -q --detach "$(DRIVEWIRE_REF)"; }'
+	sh -c 'test -f "$(DRIVEWIRE)/swift/Package.swift" || git -C "$(Q9SDK)" submodule update --init SRC/DriveWire'
 	sh -c 'cd "$(DRIVEWIRE)/swift" && swift build -c release --product drivewire-server'
 	sh -c '"$(DW_BIN)" --help | grep -q -- --rfm-root || { echo "$(DW_BIN) lacks the option --rfm-root" >&2; exit 1; }'
 	rm -rf "$(DW_WORK)" "$(DW_OUT)"
@@ -98,7 +95,7 @@ drivewire:
 	echo "add-on    drivewire $(HOST)" > "$(DW_OUT)/BUILD.txt"
 	echo "version   $(VERSION)" >> "$(DW_OUT)/BUILD.txt"
 	date -u "+date      %Y-%m-%d %H:%M:%S UTC" >> "$(DW_OUT)/BUILD.txt"
-	echo "DriveWire `git -C "$(DRIVEWIRE)" describe --always --dirty` ($(DRIVEWIRE_URL))" >> "$(DW_OUT)/BUILD.txt"
+	echo "DriveWire `git -C "$(DRIVEWIRE)" describe --always --dirty` (Q9-Forge/DriveWire, fork of DrPitre/DriveWire)" >> "$(DW_OUT)/BUILD.txt"
 	echo "Swift     `swift --version 2>&1 | head -1`" >> "$(DW_OUT)/BUILD.txt"
 	sh -c 'cd "$(DW_OUT)" && find . -type f ! -name SHA256SUMS | LC_ALL=C sort | xargs shasum -a 256' > "$(DW_WORK)/sums"
 	mv "$(DW_WORK)/sums" "$(DW_OUT)/SHA256SUMS"
