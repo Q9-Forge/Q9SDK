@@ -136,18 +136,18 @@ Q9-Flux every emulator.
 ## New target systems and compilers
 
 qmake names a configuration with three letters: build workstation, compiler, target system
-(Q9-Make README). The workstations stay as they are. New target systems: `E` = Q9 ESP32 (Xtensa
+(Q9-Make README). The workstations stay as they are. New target systems: `E` = Q9 XTENSA (Xtensa
 LX6), `Y` = Q9 RV64; the existing `V` (`Q9 RISCV`, in fact RISC-V 32) is renamed Q9 RV32. The
 compiler letters stay generic (`G` = GCC, `C` = Clang, `Q` = QCC); the target block selects the
-program, for example `[target: GCC Q9 ESP32]` the Espressif `xtensa-esp32-elf-gcc`. Resulting
+program, for example `[target: GCC Q9 XTENSA]` the Espressif `xtensa-esp32-elf-gcc`. Resulting
 configurations, for example `AGE`, `AGY`, `ACY`, `AGV`, `AQV`, `ACP`, `ACM`; the other
 workstations follow from the blocks. Teensy 4.1 (Cortex-M7) is left out until an emulator exists.
 
 | ✓ | Task | Who | PR |
 |:-:|---|---|---|
 | ⬜ | `TGT-1` Merge Q9-Tools #32: Q9-OS `main` already builds ESP32 and RV64 commands from `Q9-Tools/ports/esp32`, `ports/riscv64` and `ports/common`, which exist only in that PR (same task as `REPO-2`) | Boisy, afoe | Q9-Tools #32 (open) |
-| ⬜ | `TGT-2` qmake: system letters `E` = Q9 ESP32, `Y` = Q9 RV64, `V` renamed Q9 RV32 (`qmake.conf`, `qmake.blocks.conf`, README tables, `tests/blocks_test.sh`); the block form is now `qmake.conf` | afoe | Q9-QCC #100, Q9SDK #67 (open) |
-| ⬜ | `TGT-3` qmake: target blocks `[target: GCC Q9 ESP32]`, `[target: GCC Q9 RV64]`, `[target: GCC Q9 RV32]` (`riscv64-elf-gcc` serves both), `[target: Clang Q9 X86]`, `[target: Clang Q9 ARM64]`, `[target: Clang Q9 RV64]`; tool paths from the local configuration, not from the repository | afoe |  |
+| ⬜ | `TGT-2` qmake: system letters `E` = Q9 XTENSA (renamed from Q9 ESP32, Q9-QCC #110), `Y` = Q9 RV64, `V` renamed Q9 RV32 (`qmake.conf`, `qmake.blocks.conf`, README tables, `tests/blocks_test.sh`); the block form is now `qmake.conf` | afoe | Q9-QCC #100, Q9SDK #67 (open) |
+| ⬜ | `TGT-3` qmake: target blocks `[target: GCC Q9 XTENSA]`, `[target: GCC Q9 RV64]`, `[target: GCC Q9 RV32]` (`riscv64-elf-gcc` serves both), `[target: Clang Q9 X86]`, `[target: Clang Q9 ARM64]`, `[target: Clang Q9 RV64]`; tool paths from the local configuration, not from the repository | afoe |  |
 | ⬜ | `TGT-4` qmake: pattern sections in q9makefiles (for example `[target: * Q9 *]`), then collapse the identical per-configuration sections of the 110 Q9-Tools q9makefiles (`SYSTEM/free` has 16). Done for QCC: 84 files, 1520 → 790 sections, 68k build byte-identical; NATIVE/CROSS and 22 files with different sections stay explicit | afoe | Q9-QCC #100, Q9-Tools #33, Q9SDK #67 (open) |
 | ⬜ | `TGT-5` Compiler wrapper per target with the command line of `qcc` (`-o module`, `-I`, `-c`, `--stack`): compile with the port runtime, link, package the ELF file as a Q9 module (from `kernel_riscv64/build_modules.py` and `kernel_esp32/modules.py`); placed beside the ports in Q9-Tools | afoe |  |
 | ⬜ | `TGT-6` Stack and data sizes from `ports/*/commands.json` into the q9makefiles, then remove the manifests | afoe |  |
