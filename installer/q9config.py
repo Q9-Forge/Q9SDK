@@ -7,13 +7,14 @@
 #              q9config.py defconfig FILE   apply a profile (configs/*) and write the .config
 #              q9config.py summary          print the choice and what the installer will set up
 #              q9config.py plan             the same as machine-readable lines (KIND VALUE)
-#              q9config.py env [--remove]   enter the environment: q9env.sh in the start file
-#                                           of the login shell, settings of the choice in
+#              q9config.py env [--remove]   enter the environment: q9env.sh and the folder of
+#                                           the command q9 (<installation folder>/bin) in the
+#                                           start file of the shell, settings of the choice in
 #                                           ~/.config/q9/env.sh (each a marked block only)
 #              The table PACKAGES says which packages a cross system or emulator needs on each
 #              host; the menu offers a cross system only where this table has an entry.
 # Owner:       afoe
-# Version:     0.3
+# Version:     0.4
 #
 # Edition History:
 #   #  Date        Comments                                                         By
@@ -21,6 +22,7 @@
 #   1  2026-12-17  First version: defconfig, summary, plan                          afoe
 #   2  2026-12-18  env: q9env.sh in the shell start file, settings in env.sh         afoe
 #   3  2026-12-18  Development computers: this one native, others prepared         afoe
+#   4  2026-12-18  env writes the launcher q9 into <installation folder>/bin        afoe
 #-------------------------------------------------------------------------------------------------
 import os
 import sys
@@ -129,6 +131,14 @@ def packages(name, host_name):
 BLOCK_BEGIN = '# >>> Q9 installer >>>'
 BLOCK_END = '# <<< Q9 installer <<<'
 BREW_LLVM = ['CROSS_ARM64', 'CROSS_X86', 'CROSS_RV64']
+LAUNCHER_MARK = '# Launcher of the command q9, written by q9install.sh env'
+LAUNCHER = """#!/bin/sh
+{mark}; the command itself is
+# installer/q9.sh of the SDK below, so it is updated with the SDK.
+Q9SDK="{sdk}"
+export Q9SDK
+exec sh "$Q9SDK/installer/q9.sh" "$@"
+"""
 
 
 def shell_start_file(home, shell, system):
@@ -210,9 +220,13 @@ def enter_environment(kconf, remove=False):
     home = os.environ.get('HOME', str(Path.home()))
     start = shell_start_file(home, os.environ.get('SHELL', ''), os.uname().sysname)
     local = Path(os.environ.get('Q9_LOCAL_ENV') or Path(home, '.config', 'q9', 'env.sh'))
-    q9env = HERE.parent / 'q9env.sh'
+    sdk = HERE.parent
+    q9env = sdk / 'q9env.sh'
+    bindir = Path(os.path.expanduser(kconf.syms['INSTALL_DIR'].str_value or f'{home}/Q9'), 'bin')
     start_lines = [] if remove else [
-        '# Q9 SDK: Q9SDK, PATH and the settings of this machine (q9env.sh)',
+        '# Q9 SDK: the command q9, Q9SDK, PATH and the settings of this machine (q9env.sh)',
+        f'case ":$PATH:" in *":{bindir}:"*) ;; *) PATH="{bindir}:$PATH" ;; esac',
+        'export PATH',
         f'[ -f "{q9env}" ] && Q9ENV_QUIET=1 . "{q9env}"']
     settings = [] if remove else env_lines(kconf)
     for path, lines in ((start, start_lines), (local, settings)):
@@ -220,9 +234,20 @@ def enter_environment(kconf, remove=False):
         what = 'removed from' if remove or not lines else 'entered in'
         if changed:
             print(f'Environment:   {what} {path}')
-    if not remove:
+    launcher = bindir / 'q9'
+    if remove:
+        if launcher.exists() and LAUNCHER_MARK in launcher.read_text():
+            launcher.unlink()
+            print(f'Command q9:    removed {launcher}')
+    else:
+        text = LAUNCHER.format(mark=LAUNCHER_MARK, sdk=sdk)
+        if not launcher.exists() or launcher.read_text() != text:
+            bindir.mkdir(parents=True, exist_ok=True)
+            launcher.write_text(text)
+            launcher.chmod(0o755)
+            print(f'Command q9:    {launcher}  (q9 help)')
         print(f'               a new shell has it; this one: . "{q9env}"')
-        print('               take it out again: ./q9install.sh env --remove')
+        print('               take it out again: q9 env --remove')
     return 0
 
 

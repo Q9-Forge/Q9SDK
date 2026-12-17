@@ -38,7 +38,11 @@ q9install.sh env  (right after the menu, without asking; built)
   │  PATH. What follows from the choice (llvm of Homebrew, the Microware path
   │  MWOS_HOST, for XCC the EXT_* values) goes to ~/.config/q9/env.sh, read by q9env.sh.
   │  Both as a marked block; the rest of the files stays as it is.
-  │  Take out: q9install.sh env --remove (also: q9setup.sh env)
+  │  Plus the command q9 in <installation folder>/bin (default ~/Q9/bin), also put into
+  │  PATH: q9 menu | summary | install | doctor | setup | emu | update | env | sdk | help –
+  │  from any folder, without changing into the SDK. The launcher there runs installer/q9.sh
+  │  of the SDK, so it is updated with the SDK.
+  │  Take out: q9 env --remove (also: q9install.sh env --remove, q9setup.sh env)
   ▼
 q9doctor.sh --config .config   (checks: what is missing for this choice?)
   │  list of missing packages, missing rights (sudo), missing repositories
