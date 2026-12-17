@@ -14,6 +14,8 @@
 	path = SRC/Q9-Flux
 	url = ../Q9-Flux.git
 	branch = main
+	# qmake flux writes the Q9 overlay into its QEMU submodule; that is no change of the SDK
+	ignore = dirty
 [submodule "SRC/Q9-Games"]
 	path = SRC/Q9-Games
 	url = ../Q9-Games.git
