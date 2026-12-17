@@ -4,16 +4,22 @@
 # Description: Tools of the development systems and the add-on packages for one host
 #              (DOC/05_ports.md). First add-on: flux, the emulators we build ourselves (QEMU with
 #              the Q9 device models, the ARM64 launchers, Q9-Flux-68k). The package needs the
-#              Homebrew libraries the programs were linked with (REQUIRES.txt). Run qmake without
-#              a target for the list of targets.
+#              Homebrew libraries the programs were linked with (REQUIRES.txt). Second add-on:
+#              drivewire, the DriveWire server of Boisy Pitre (Swift; submodule SRC/DriveWire,
+#              our fork of DrPitre/DriveWire), which serves /dd to the ports without a Q9 device
+#              model (RV64/VIRT). install also puts q9emu there, the launcher for all emulators.
+#              Run qmake without a target for the list of targets.
 # Owner:       afoe / cla
-# Version:     0.2
+# Version:     0.5
 #
 # Edition History:
 #   #  Date        Comments                                                         By
 #   -- ----------  ---------------------------------------------------------------  ---
 #   1  2026-12-17  First version: add-on package flux, install                      cla
 #   2  2026-12-17  QEMU configured with --disable-pvg (macOS 27 SDK)                cla
+#   3  2026-12-16  Add-on package drivewire; install takes every package built      cla
+#   4  2026-12-17  drivewire built from the submodule SRC/DriveWire (fork)           cla
+#   5  2026-12-17  install copies q9emu                                             cla
 #-------------------------------------------------------------------------------------------------
 
 [global]
@@ -35,16 +41,28 @@ FLUX_OUT = $(Q9_DIST)/ADDONS/flux-$(HOST_FILE)
 FLUX_ZIP = $(Q9_DIST)/ZIP/q9-flux-$(HOST_FILE)-$(VERSION).zip
 INSTALL_DIR = $(Q9SDK)/DEVTOOLS/$(HOST)/BIN
 
+# drivewire is built from the submodule (Q9-Forge/DriveWire, a fork of DrPitre/DriveWire) as it
+# is checked out, like flux from SRC/Q9-Flux
+DRIVEWIRE = $(Q9SDK)/SRC/DriveWire
+DW_BIN = $(DRIVEWIRE)/swift/.build/release/drivewire-server
+DW_WORK = $(Q9_DIST)/.work/ADDONS/drivewire
+DW_OUT = $(Q9_DIST)/ADDONS/drivewire-$(HOST_FILE)
+DW_ZIP = $(Q9_DIST)/ZIP/q9-drivewire-$(HOST_FILE)-$(VERSION).zip
+
 help:
 	echo "Development tools and add-on packages for $(HOST)"
 	echo "  qmake flux     add-on package flux: qemu-system-aarch64 with the Q9 device models,"
 	echo "                 launchers flux-q9-arm64 and flux-pi400, Q9-Flux-68k (q9.exe)"
 	echo "                 -> $(FLUX_OUT), q9-flux-$(HOST_FILE)-$(VERSION).zip"
 	echo "                 (builds QEMU first if $(QEMU_BIN) is missing: takes several minutes)"
-	echo "  qmake install  copy the flux programs into $(INSTALL_DIR), where the start scripts"
-	echo "                 of the distributions find them"
+	echo "  qmake drivewire  add-on package drivewire: drivewire-server (DriveWire, RFM for /dd)"
+	echo "                 -> $(DW_OUT), q9-drivewire-$(HOST_FILE)-$(VERSION).zip"
+	echo "  qmake install  copy q9emu and the programs of the packages built into $(INSTALL_DIR),"
+	echo "                 where q9emu and the start scripts of the distributions find them"
+	echo "  q9emu          lists the emulator architectures and configurations; q9emu ARCH/NAME"
+	echo "                 starts one (README_Q9EMU.md)"
 	echo "  qmake clean"
-	echo "Sources: $(Q9_FLUX)"
+	echo "Sources: $(Q9_FLUX), $(DRIVEWIRE)"
 
 flux:
 	sh -c 'test -x "$(QEMU_BIN)" || { git -C "$(Q9_FLUX)" submodule update --init Q9-Flux-PI400/third_party/qemu && cd "$(Q9_FLUX)" && python3 Q9-Flux-Devices/DHF/qemu/setup.py && mkdir -p "$(PI400)/build" && cd "$(PI400)/build" && ../third_party/qemu/configure --target-list=aarch64-softmmu --disable-docs $(QEMU_OPTIONS) && ninja qemu-system-aarch64; }'
@@ -68,12 +86,37 @@ flux:
 	sh -c 'cd "$(FLUX_OUT)" && zip -qrX "$(FLUX_ZIP)" .'
 	echo "Built $(FLUX_ZIP)"
 
+drivewire:
+	sh -c 'test -f "$(DRIVEWIRE)/swift/Package.swift" || git -C "$(Q9SDK)" submodule update --init SRC/DriveWire'
+	sh -c 'cd "$(DRIVEWIRE)/swift" && swift build -c release --product drivewire-server'
+	sh -c '"$(DW_BIN)" --help | grep -q -- --rfm-root || { echo "$(DW_BIN) lacks the option --rfm-root" >&2; exit 1; }'
+	rm -rf "$(DW_WORK)" "$(DW_OUT)"
+	mkdir -p "$(DW_WORK)" "$(DW_OUT)"
+	cp "$(DW_BIN)" ADDON_DRIVEWIRE.md ADDON_DRIVEWIRE_de.md "$(DW_OUT)/"
+	sh -c 'for f in LICENSE LICENSE.md LICENSE.txt; do if test -f "$(DRIVEWIRE)/$f"; then cp "$(DRIVEWIRE)/$f" "$(DW_OUT)/"; fi; done'
+	sh -c 'otool -L "$(DW_OUT)/drivewire-server" | sed -n "s|.*/opt/homebrew/opt/\([^/]*\)/.*|\1|p" | LC_ALL=C sort -u' > "$(DW_WORK)/requires"
+	sh -c 'if test -s "$(DW_WORK)/requires"; then printf "%s\n" "Homebrew packages the programs of drivewire need:" "" "    brew install `tr "\n" " " < "$(DW_WORK)/requires"`"; else echo "The programs of drivewire need no Homebrew packages."; fi' > "$(DW_OUT)/REQUIRES.txt"
+	echo "add-on    drivewire $(HOST)" > "$(DW_OUT)/BUILD.txt"
+	echo "version   $(VERSION)" >> "$(DW_OUT)/BUILD.txt"
+	date -u "+date      %Y-%m-%d %H:%M:%S UTC" >> "$(DW_OUT)/BUILD.txt"
+	echo "DriveWire `git -C "$(DRIVEWIRE)" describe --always --dirty` (Q9-Forge/DriveWire, fork of DrPitre/DriveWire)" >> "$(DW_OUT)/BUILD.txt"
+	echo "Swift     `swift --version 2>&1 | head -1`" >> "$(DW_OUT)/BUILD.txt"
+	sh -c 'cd "$(DW_OUT)" && find . -type f ! -name SHA256SUMS | LC_ALL=C sort | xargs shasum -a 256' > "$(DW_WORK)/sums"
+	mv "$(DW_WORK)/sums" "$(DW_OUT)/SHA256SUMS"
+	mkdir -p "$(Q9_DIST)/ZIP"
+	rm -f "$(DW_ZIP)"
+	sh -c 'cd "$(DW_OUT)" && zip -qrX "$(DW_ZIP)" .'
+	echo "Built $(DW_ZIP)"
+
 install:
-	sh -c 'test -x "$(FLUX_OUT)/flux-q9-arm64" || { echo "no flux package yet: qmake flux" >&2; exit 1; }'
 	mkdir -p "$(INSTALL_DIR)"
-	cp "$(FLUX_OUT)/qemu-system-aarch64" "$(FLUX_OUT)/flux-q9-arm64" "$(FLUX_OUT)/flux-pi400" "$(FLUX_OUT)/q9.exe" "$(INSTALL_DIR)/"
-	echo "Installed flux into $(INSTALL_DIR)"
+	cp q9emu "$(INSTALL_DIR)/"
+	sh -c 'if test -x "$(FLUX_OUT)/flux-q9-arm64"; then cp "$(FLUX_OUT)/qemu-system-aarch64" "$(FLUX_OUT)/flux-q9-arm64" "$(FLUX_OUT)/flux-pi400" "$(FLUX_OUT)/q9.exe" "$(INSTALL_DIR)/" && echo "Installed flux into $(INSTALL_DIR)"; fi'
+	sh -c 'if test -x "$(DW_OUT)/drivewire-server"; then cp "$(DW_OUT)/drivewire-server" "$(INSTALL_DIR)/" && echo "Installed drivewire into $(INSTALL_DIR)"; fi'
+	sh -c 'test -x "$(FLUX_OUT)/flux-q9-arm64" || test -x "$(DW_OUT)/drivewire-server" || echo "no add-on package built yet: qmake flux, qmake drivewire" >&2'
 
 clean:
 	rm -rf "$(FLUX_WORK)" "$(FLUX_OUT)"
 	rm -f "$(FLUX_ZIP)"
+	rm -rf "$(DW_WORK)" "$(DW_OUT)"
+	rm -f "$(DW_ZIP)"

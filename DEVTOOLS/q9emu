@@ -1,0 +1,176 @@
+#!/bin/sh
+#-------------------------------------------------------------------------------------------------
+# File:        q9emu
+#
+# Description: One launcher for all Q9 emulators. Without arguments it asks every emulator
+#              program it finds which architectures and configurations it offers and lists them:
+#              the Q9-Flux programs (q9.exe, flux-q9-arm64, flux-pi400) answer --q9-info, a stock
+#              QEMU is asked with -machine help. "q9emu ARCH/NAME [options]" starts that
+#              configuration: the RUN/run.sh of its distribution if there is one (the unpacked
+#              ZIP file in the current folder, --dist DIR, or $Q9_DIST/ARCH/NAME), else the
+#              emulator program itself with the options.
+#              Programs are looked for in ./EMU, beside q9emu, in $Q9SDK/DEVTOOLS/<host>/BIN, in
+#              $Q9_FLUX and $Q9E_QEMU, and in PATH; the first one found counts.
+# Owner:       afoe / cla
+# Version:     0.1
+#
+# Edition History:
+#   #  Date        Comments                                                         By
+#   -- ----------  ---------------------------------------------------------------  ---
+#   1  2026-12-16  First version                                                    cla
+#-------------------------------------------------------------------------------------------------
+set -eu
+
+self_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+case "$(uname -s)/$(uname -m)" in
+    Darwin/arm64) host=MACOS_ARM64 ;;
+    Darwin/x86_64) host=MACOS_X86_64 ;;
+    Linux/x86_64) host=LINUX_X86_64 ;;
+    Linux/aarch64) host=LINUX_ARM64 ;;
+    *) host=unknown ;;
+esac
+if [ -z "${Q9SDK:-}" ] && [ -d "$self_dir/../../../Q9" ]; then
+    Q9SDK=$(CDPATH= cd -- "$self_dir/../../.." && pwd)    # installed in DEVTOOLS/<host>/BIN
+fi
+if [ -z "${Q9SDK:-}" ] && [ -d "$self_dir/../Q9" ]; then
+    Q9SDK=$(CDPATH= cd -- "$self_dir/.." && pwd)          # run from DEVTOOLS
+fi
+dist_root=${Q9_DIST:-${Q9SDK:+$Q9SDK/../Q9-Dist}}
+
+usage() {
+    cat <<'HELP'
+Usage: q9emu                          list the emulator architectures and configurations
+       q9emu ARCH/NAME [options]      start a configuration, e.g. q9emu RV64/VIRT --memory 256M
+       q9emu --dist DIR ARCH/NAME …   take the distribution in DIR
+       q9emu --help
+
+A configuration starts the RUN/run.sh of its distribution: the unpacked ZIP file in the
+current folder, the folder given with --dist, or $Q9_DIST/ARCH/NAME (default
+$Q9SDK/../Q9-Dist). Without a distribution the emulator program gets the options.
+HELP
+}
+
+#-------------------------------------------------------------------------------------------------
+# Function:    find_prog
+# Description: Print the first executable of a name in ./EMU, beside q9emu, DEVTOOLS, the extra
+#              candidates and PATH.
+# Parameter:   $1                                      program name
+#              $2...                                   extra candidates (full paths, may be empty)
+# Return:      0 and the path on stdout, 1 if not found
+#-------------------------------------------------------------------------------------------------
+find_prog() {
+    name=$1
+    shift
+    for candidate in "$PWD/EMU/$name" "$self_dir/$name" \
+            "${Q9SDK:+$Q9SDK/DEVTOOLS/$host/BIN/$name}" "$@" "$(command -v "$name" || true)"; do
+        if [ -n "$candidate" ] && [ -f "$candidate" ] && [ -x "$candidate" ]; then
+            echo "$candidate"
+            return 0
+        fi
+    done
+    return 1
+}
+
+#-------------------------------------------------------------------------------------------------
+# Function:    configs
+# Description: Ask every emulator program found and print one line per configuration:
+#              "ARCH/NAME<TAB>program path<TAB>description". A program that does not answer
+#              --q9-info (an older build) is listed as ARCH/NAME "?".
+#-------------------------------------------------------------------------------------------------
+configs() {
+    for prog in q9.exe flux-q9-arm64 flux-pi400; do
+        case $prog in
+            q9.exe) extra=${Q9_FLUX:+$Q9_FLUX/Q9-Flux-68k/build/macos/q9.exe} ;;
+            *) extra=${Q9_FLUX:+$Q9_FLUX/Q9-Flux-PI400/bin/$prog} ;;
+        esac
+        path=$(find_prog "$prog" "$extra") || continue
+        info=$("$path" --q9-info </dev/null 2>/dev/null || true)
+        case $info in
+            "q9-info 1"*)
+                printf '%s\n' "$info" | while read -r key cfg text; do
+                    if [ "$key" = config ]; then printf '%s\t%s\t%s\n' "$cfg" "$path" "$text"; fi
+                done ;;
+            *) printf '%s\t%s\t%s\n' "?" "$path" "no answer to --q9-info (older build)" ;;
+        esac
+    done
+    # stock QEMU: program, machine it must know, configuration, description
+    while read -r prog machine cfg text; do
+        extra=
+        if [ "$prog" = qemu-system-xtensa ]; then extra=${Q9E_QEMU:-}; fi
+        path=$(find_prog "$prog" "$extra") || continue
+        if "$path" -machine help 2>/dev/null | awk -v m="$machine" '$1 == m { f = 1 } END { exit !f }'; then
+            printf '%s\t%s\t%s\n' "$cfg" "$path" "$text"
+        fi
+    done <<'TABLE'
+qemu-system-riscv64 virt RV64/VIRT QEMU virt, rv64, /dd through DriveWire (add-on drivewire)
+qemu-system-i386 pc X86/PC QEMU pc, i386, IDE disk
+qemu-system-xtensa esp32 XTENSA/ESP32 QEMU of Espressif, esp32, flash
+TABLE
+}
+
+#-------------------------------------------------------------------------------------------------
+# Function:    dist_port
+# Description: Print ARCH/NAME of the distribution in a folder (from "port ARCH/CPU/NAME" in
+#              BUILD.txt), nothing if it is none.
+# Parameter:   $1                                      folder
+#-------------------------------------------------------------------------------------------------
+dist_port() {
+    [ -f "$1/BUILD.txt" ] || return 0
+    awk '$1 == "port" { n = split($2, p, "/"); print p[1] "/" p[n]; exit }' "$1/BUILD.txt"
+}
+
+#-------------------------------------------------------------------------------------------------
+# Function:    find_run
+# Description: Print the start script of the distribution of a configuration, if any.
+# Parameter:   $1                                      ARCH/NAME
+#              $2                                      folder from --dist (may be empty)
+#-------------------------------------------------------------------------------------------------
+find_run() {
+    for dir in "$2" "$PWD" "$PWD/.." "${dist_root:+$dist_root/$1}"; do
+        [ -n "$dir" ] && [ -d "$dir" ] || continue
+        [ "$(dist_port "$dir")" = "$1" ] || continue
+        for script in "$dir/RUN/run.sh" "$dir/run.sh"; do
+            if [ -f "$script" ]; then
+                echo "$script"
+                return 0
+            fi
+        done
+    done
+    return 1
+}
+
+dist=
+case "${1:-}" in
+    --help|-h) usage; exit 0 ;;
+    --dist) [ "$#" -ge 2 ] || { echo "--dist needs a folder" >&2; exit 2; }
+            dist=$2; shift 2 ;;
+esac
+
+if [ "$#" -eq 0 ]; then
+    list=$(configs)
+    echo "Q9 emulators on $host"
+    if [ -z "$list" ]; then
+        echo "  none found: qmake flux / qmake install in \$Q9SDK/DEVTOOLS, or install QEMU"
+        exit 1
+    fi
+    printf '%s\n' "$list" | LC_ALL=C sort -t "$(printf '\t')" -k1,2 -u | \
+        while IFS="$(printf '\t')" read -r cfg path text; do
+            if [ "$cfg" != "?" ] && find_run "$cfg" "$dist" >/dev/null; then mark=run.sh; else mark=; fi
+            printf '  %-14s %-7s %-20s %s\n' "$cfg" "$mark" "$(basename "$path")" "$text"
+        done
+    echo "run.sh: a distribution of the configuration was found; start with q9emu ARCH/NAME [options]"
+    exit 0
+fi
+
+want=$(printf '%s' "$1" | tr 'a-z-' 'A-Z/')
+shift
+if script=$(find_run "$want" "$dist"); then
+    exec sh "$script" "$@"
+fi
+line=$(configs | awk -F '\t' -v c="$want" '$1 == c { print; exit }')
+if [ -z "$line" ]; then
+    echo "q9emu: no emulator for $want; q9emu without arguments lists the configurations" >&2
+    exit 2
+fi
+path=$(printf '%s\n' "$line" | cut -f2)
+exec "$path" "$@"
