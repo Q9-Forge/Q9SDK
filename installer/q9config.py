@@ -13,13 +13,14 @@
 #              The table PACKAGES says which packages a cross system or emulator needs on each
 #              host; the menu offers a cross system only where this table has an entry.
 # Owner:       afoe
-# Version:     0.2
+# Version:     0.3
 #
 # Edition History:
 #   #  Date        Comments                                                         By
 #   -- ----------  ---------------------------------------------------------------  ---
 #   1  2026-12-17  First version: defconfig, summary, plan                          afoe
 #   2  2026-12-18  env: q9env.sh in the shell start file, settings in env.sh         afoe
+#   3  2026-12-18  Development computers: this one native, others prepared         afoe
 #-------------------------------------------------------------------------------------------------
 import os
 import sys
@@ -90,11 +91,24 @@ def on(kconf, name):
     return kconf.syms[name].str_value == 'y'
 
 
+HOST_NAMES = {'MACOS_ARM64': 'macOS, Apple silicon', 'MACOS_X86_64': 'macOS, Intel',
+              'LINUX_X86_64': 'Linux x86_64', 'LINUX_ARM64': 'Linux arm64',
+              'WINDOWS': 'Windows'}
+DEVTOOLS_DIR = {'WINDOWS': 'WINDOWS_X86_64'}  # folder below DEVTOOLS, as q9env.sh names it
+
+
 def host(kconf):
+    """This computer (native), as q9install.sh detected it."""
     for h in HOSTS:
-        if on(kconf, 'HOST_' + h):
+        if on(kconf, 'HOST_IS_' + h):
             return h
     return 'UNKNOWN'
+
+
+def prepared_hosts(kconf):
+    """Other development computers that get their Q9 tools as well."""
+    native = host(kconf)
+    return [h for h in HOSTS if h != native and on(kconf, 'HOST_' + h)]
 
 
 def packages(name, host_name):
@@ -217,13 +231,15 @@ def enter_environment(kconf, remove=False):
 # Description: What the installer sets up for the current choice.
 # Parameter:   kconfiglib.Kconfig kconf              the menu with the choice
 # Return:      list                                  (kind, value) pairs, kind: level, host,
-#                                                    target, image, build, native, package,
+#                                                    prepare, target, image, build, native,
+#                                                    package,
 #                                                    microware, extra, dir, release
 #-------------------------------------------------------------------------------------------------
 def plan(kconf):
     h = host(kconf)
     level = 'sdk' if on(kconf, 'LEVEL_SDK') else 'dev' if on(kconf, 'LEVEL_DEV') else 'try'
     steps = [('host', h), ('level', level)]
+    steps += [('prepare', other) for other in prepared_hosts(kconf)]
     wanted = []
     for sym, name, folder, emulator in TARGETS:
         if not on(kconf, sym):
@@ -260,7 +276,11 @@ def summary(kconf):
     get = lambda kind: [v for k, v in steps if k == kind]
     level = {'try': 'Try Q9 (ready-made images)', 'dev': 'Development system',
              'sdk': 'SDK (all sources, all tools)'}[get('level')[0]]
-    print(f'Host system:   {get("host")[0]}')
+    native = get('host')[0]
+    print(f'This computer: {HOST_NAMES.get(native, native)} (native)')
+    if get('prepare'):
+        print('Prepared for:  ' + ', '.join(HOST_NAMES[h] for h in get('prepare'))
+              + '  (Q9 tools in DEVTOOLS/<computer>/BIN)')
     print(f'Level:         {level}')
     print(f'Folder:        {get("dir")[0]}   (release {get("release")[0]})')
     print('Targets:')

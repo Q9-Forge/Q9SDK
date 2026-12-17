@@ -16,7 +16,7 @@
 #              up (apt-get, dnf, zypper, pacman, apk, brew; sudo when not root). Q9_YES=1
 #              answers such questions with yes. Start from the web: q9get.sh.
 # Owner:       afoe
-# Version:     0.5
+# Version:     0.6
 #
 # Edition History:
 #   #  Date        Comments                                                         By
@@ -26,6 +26,7 @@
 #   3  2026-12-17  Own names Q9_INSTALL_HOST/_CONFIG (q9env.sh uses Q9_HOST/_CONFIG) afoe
 #   4  2026-12-18  env: q9env.sh into the shell start file, after the menu as well   afoe
 #   5  2026-12-18  Menu through q9menu.py (key hints in plain words), a note first   afoe
+#   6  2026-12-18  Q9_INSTALL_HOST_NAME for the menu (development computers)       afoe
 #-------------------------------------------------------------------------------------------------
 set -eu
 here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
@@ -114,11 +115,20 @@ kconfig() {
     # Run a Kconfiglib tool with the Q9 menu and the .config file
     tool=$1
     shift
-    KCONFIG_CONFIG=$config PYTHONPATH=$install_dir/kconfiglib Q9_INSTALL_HOST=$Q9_INSTALL_HOST \
+    KCONFIG_CONFIG=$config PYTHONPATH=$install_dir/kconfiglib Q9_INSTALL_HOST=$Q9_INSTALL_HOST Q9_INSTALL_HOST_NAME="$Q9_INSTALL_HOST_NAME" \
         python3 "$install_dir/$tool" "$@"
 }
 
 Q9_INSTALL_HOST=${Q9_INSTALL_HOST:-$(detect_host)}
+case "$Q9_INSTALL_HOST" in
+    MACOS_ARM64) Q9_INSTALL_HOST_NAME="macOS, Apple silicon" ;;
+    MACOS_X86_64) Q9_INSTALL_HOST_NAME="macOS, Intel" ;;
+    LINUX_X86_64) Q9_INSTALL_HOST_NAME="Linux x86_64" ;;
+    LINUX_ARM64) Q9_INSTALL_HOST_NAME="Linux arm64" ;;
+    WINDOWS) Q9_INSTALL_HOST_NAME="Windows" ;;
+    *) Q9_INSTALL_HOST_NAME="unknown ($(uname -s) $(uname -m))" ;;
+esac
+export Q9_INSTALL_HOST_NAME
 export Q9_INSTALL_HOST
 command=${1:-}
 case "$command" in

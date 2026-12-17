@@ -77,13 +77,14 @@ Schon vorhanden:
 
 ## 4. Menü (Kconfig)
 
-Abgestimmt mit Andreas am 17.12.: zuerst das Host-System (vorbelegt mit dem erkannten),
+Abgestimmt mit Andreas am 17.12.: zuerst die Entwicklungsrechner (dieser erkannt
+und nativ, weitere nach Wahl; geändert am 18.12.),
 dann die Stufe, die Targets mit Emulator, die Cross-Systeme – nur die, für die es auf diesem
 Host einen passenden Compiler gibt – und optional die Microware-Compiler.
 
 ```
 Q9 Installation
-├── Host-System          (vorbelegt mit dem erkannten, z. B. macOS arm64)
+├── Entwicklungsrechner  (dieser Rechner „nativ“, immer dabei; weitere „vorbereitet für“)
 │     ( ) macOS arm64  ( ) macOS x86_64  ( ) Linux x86_64  ( ) Linux arm64  ( ) Windows
 │
 ├── Stufe
@@ -185,8 +186,12 @@ Ohne SDK sucht `run.sh` die Emulatoren in `EMU/` (das tut es heute schon).
    nicht mitgeliefert, sondern beim Installieren geholt; das Menü zeigt die Lizenz an,
    wenn sie von MIT abweicht.
 8. **Windows:** `q9env.ps1` gibt es schon; Installer für Windows als eigener späterer Schritt.
-9. **Host-System:** geklärt – zuerst abgefragt, vorbelegt mit dem erkannten; danach nur
-   Cross-Systeme mit verfügbarem Compiler auf diesem Host.
+9. **Entwicklungsrechner:** geklärt (18.12.) – Mehrfachauswahl. Dieser Rechner ist erkannt,
+   als „nativ“ markiert und immer dabei; weitere („vorbereitet für …“, nicht „Cross“, das
+   meint die Zielsysteme) bekommen ihre Q9-Werkzeuge in `DEVTOOLS/<Rechner>/BIN`, damit
+   ein gemeinsam genutztes SDK auch dort läuft. Pakete, Emulatoren und Cross-Compiler
+   richtet der Installer nur für diesen Rechner ein; Cross-Systeme erscheinen nur mit
+   verfügbarem Compiler hier.
 10. **Emulatoren in flux:** X86, RV64 und ESP32 laufen heute auf System-QEMU (Homebrew bzw.
     Espressif). Für „Emulator installieren“ ohne Homebrew nach und nach in flux aufnehmen.
 11. **Microware:** geklärt – nicht installieren, nur nach dem Pfad (nativer cc oder XCC) fragen
