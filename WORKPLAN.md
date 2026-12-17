@@ -153,6 +153,8 @@ workstations follow from the blocks. Teensy 4.1 (Cortex-M7) is left out until an
 | ⬜ | `TGT-6` Stack and data sizes from `ports/*/commands.json` into the q9makefiles, then remove the manifests | afoe |  |
 | ⬜ | `TGT-7` Q9-OS: the ESP32, RV64 and x86 image builds take the commands from the qmake output of Q9-Tools instead of compiling them | afoe, Boisy |  |
 | ⬜ | `TGT-8` Port scripts: one naming scheme for the tool variables (today `Q9X_CC`, `Q9R_CC`, `Q9E_CC`, `Q9A_…`), one place for the DriveWire server (ARM64 and RV64 look in different directories), RV64 accepts the Homebrew name `riscv64-elf-gcc` | afoe |  |
+| ✅ | Installer step 1: menu (Kconfig/Kconfiglib) with host system, level (try/development/SDK), targets with emulator, cross systems by host, Q9 native, Microware path, extras; `q9install.sh menuconfig/defconfig/summary`, profiles, package table per host, tests; concept `DOC/07_installer.md` | afoe | Q9SDK (this PR) |
+| ⬜ | Installer steps 2–6: `q9doctor.sh --config`, `q9setup.sh apply`, ready-made way (first release, download, `EMU/`), start script for users without the SDK, further hosts (`DOC/07_installer.md`, 7) | afoe |  |
 | ⬜ | `TGT-9` Workstation setup: Espressif toolchain, Espressif QEMU (`-M esp32`; Homebrew QEMU has none), `esptool`, `riscv64-elf-gcc`, DriveWire server; checked by `q9doctor.sh`, installed by `q9setup.sh` | afoe |  |
 | ⬜ | `TGT-10` RV32 kernel port: 32-bit kernel family (`kernel_common` like x86 and ESP32), CPU adapter after the RV64 port, QEMU `virt` (`qemu-system-riscv32`) | afoe |  |
 | ⬜ | `TGT-11` Q9-Tools for RV32 with GCC and with QCC (`AGV`/`AQV`) as a cross-check of the QCC RV32 back end | afoe |  |

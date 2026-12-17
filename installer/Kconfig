@@ -1,0 +1,235 @@
+# Q9 installer menu (Kconfig, read with Kconfiglib). DOC/07_installer_de.md.
+# Order agreed on 2026-12-17: host system, level, targets (each with emulator),
+# cross systems (only those with a compiler on the host), Q9 native, Microware path, extras.
+# q9install.sh sets Q9_HOST to the detected host before it starts the menu.
+
+mainmenu "Q9 installation"
+
+choice HOST
+	prompt "Host system (detected: $(Q9_HOST))"
+	default HOST_MACOS_ARM64 if "$(Q9_HOST)" = "MACOS_ARM64"
+	default HOST_MACOS_X86_64 if "$(Q9_HOST)" = "MACOS_X86_64"
+	default HOST_LINUX_X86_64 if "$(Q9_HOST)" = "LINUX_X86_64"
+	default HOST_LINUX_ARM64 if "$(Q9_HOST)" = "LINUX_ARM64"
+	default HOST_WINDOWS if "$(Q9_HOST)" = "WINDOWS"
+	help
+	  The computer Q9 is installed on. It is detected; change it only to
+	  prepare an installation for another computer.
+
+config HOST_MACOS_ARM64
+	bool "macOS, Apple silicon"
+config HOST_MACOS_X86_64
+	bool "macOS, Intel"
+config HOST_LINUX_X86_64
+	bool "Linux x86_64"
+config HOST_LINUX_ARM64
+	bool "Linux arm64"
+config HOST_WINDOWS
+	bool "Windows"
+endchoice
+
+config HOST_MACOS
+	bool
+	default y if HOST_MACOS_ARM64 || HOST_MACOS_X86_64
+config HOST_LINUX
+	bool
+	default y if HOST_LINUX_X86_64 || HOST_LINUX_ARM64
+
+# Ready-made Q9-Flux packages exist only for these hosts so far (DOC/07_installer_de.md, 6.5).
+config HOST_HAS_FLUX_PACKAGE
+	bool
+	default y if HOST_MACOS_ARM64
+
+choice LEVEL
+	prompt "What do you want?"
+	default LEVEL_TRY
+	help
+	  Try: ready-made images and emulators; no compiler, no Homebrew, no Git.
+	  Development: as Try, plus the tools for the chosen targets; the images
+	  are built from the SDK sources (q9-sdk-<version>.zip, no Git).
+	  SDK: everything - all sources (git clone), all targets, all tools.
+
+config LEVEL_TRY
+	bool "Try Q9: ready-made images"
+config LEVEL_DEV
+	bool "Development system: cross and/or native"
+config LEVEL_SDK
+	bool "SDK: all sources, all tools, all targets"
+	select TARGET_CB030
+	select TARGET_PIZERO
+	select TARGET_PI400
+	select TARGET_ARM64_VIRT
+	select TARGET_X86_PC
+	select TARGET_RV64_VIRT
+	select TARGET_ESP32
+endchoice
+
+config LEVEL_BUILD
+	bool
+	default y if LEVEL_DEV || LEVEL_SDK
+
+menu "Targets"
+
+menuconfig TARGET_CB030
+	bool "68K CB030 (MC68030 board)"
+	default y
+if TARGET_CB030
+config CB030_EMULATOR
+	bool "Install the emulator (Q9-Flux-68k)"
+	default y
+	depends on HOST_HAS_FLUX_PACKAGE || LEVEL_BUILD
+endif
+
+menuconfig TARGET_PIZERO
+	bool "ARM32 Raspberry Pi Zero / Zero W"
+if TARGET_PIZERO
+config PIZERO_EMULATOR
+	bool "Install the emulator (Q9-Flux, QEMU raspi0)"
+	default y
+	depends on HOST_HAS_FLUX_PACKAGE || LEVEL_BUILD
+endif
+
+menuconfig TARGET_PI400
+	bool "ARM64 Raspberry Pi 400"
+	default y
+if TARGET_PI400
+config PI400_EMULATOR
+	bool "Install the emulator (Q9-Flux, QEMU raspi4b)"
+	default y
+	depends on HOST_HAS_FLUX_PACKAGE || LEVEL_BUILD
+endif
+
+menuconfig TARGET_ARM64_VIRT
+	bool "ARM64 VIRT (emulator machine)"
+if TARGET_ARM64_VIRT
+config ARM64_VIRT_EMULATOR
+	bool "Install the emulator (Q9-Flux, QEMU virt with DHF)"
+	default y
+	depends on HOST_HAS_FLUX_PACKAGE || LEVEL_BUILD
+endif
+
+menuconfig TARGET_X86_PC
+	bool "X86 PC"
+if TARGET_X86_PC
+config X86_PC_EMULATOR
+	bool "Install the emulator (QEMU i386 of the system)"
+	default y
+	depends on !HOST_WINDOWS
+endif
+
+menuconfig TARGET_RV64_VIRT
+	bool "RV64 VIRT (emulator machine)"
+if TARGET_RV64_VIRT
+config RV64_VIRT_EMULATOR
+	bool "Install the emulator (QEMU riscv64 of the system)"
+	default y
+	depends on !HOST_WINDOWS
+endif
+
+menuconfig TARGET_ESP32
+	bool "XTENSA ESP32"
+if TARGET_ESP32
+config ESP32_EMULATOR
+	bool "Install the emulator (QEMU of Espressif)"
+	default y
+	depends on HOST_MACOS || HOST_LINUX
+endif
+
+endmenu
+
+menu "Cross systems (on the host, for the chosen targets)"
+	visible if LEVEL_BUILD
+
+comment "Only systems with a compiler for this host are listed."
+
+config CROSS_68K
+	bool "68K (QCC)"
+	default y
+	depends on LEVEL_BUILD && TARGET_CB030
+
+config CROSS_ARM32
+	bool "ARM32 (Arm GNU Toolchain)"
+	default y
+	depends on LEVEL_BUILD && TARGET_PIZERO
+
+config CROSS_ARM64
+	bool "ARM64 (QCC, LLVM/Clang)"
+	default y
+	depends on LEVEL_BUILD && (TARGET_PI400 || TARGET_ARM64_VIRT)
+
+config CROSS_X86
+	bool "X86 (QCC, LLVM/Clang)"
+	default y
+	depends on LEVEL_BUILD && TARGET_X86_PC
+
+config CROSS_RV64
+	bool "RV64 (LLVM/Clang)"
+	default y
+	depends on LEVEL_BUILD && TARGET_RV64_VIRT
+
+config CROSS_XTENSA
+	bool "XTENSA (Espressif toolchain)"
+	default y
+	depends on LEVEL_BUILD && TARGET_ESP32 && (HOST_MACOS || HOST_LINUX)
+
+config NATIVE_DEV
+	bool "Q9 native: compiler on the Q9 system itself (layer DEV)"
+	default LEVEL_SDK
+	depends on LEVEL_BUILD && (TARGET_CB030 || TARGET_PI400 || TARGET_ARM64_VIRT)
+	help
+	  Adds the DEV layer (QCC, qmake, headers, libraries) to the images,
+	  so that Q9 compiles on the target itself. Exists for 68K and ARM64.
+
+endmenu
+
+menu "Microware compiler (68K, optional; not installed, only entered)"
+	visible if LEVEL_BUILD && TARGET_CB030
+
+choice MICROWARE
+	prompt "Microware compiler"
+	default MICROWARE_NONE
+	depends on LEVEL_BUILD && TARGET_CB030
+	help
+	  The Microware compilers are not part of Q9 and are not installed.
+	  If you have your own copy, its path is entered into the compiler
+	  and qmake configuration (MWOS).
+
+config MICROWARE_NONE
+	bool "none"
+config MICROWARE_NATIVE_CC
+	bool "native Microware cc"
+config MICROWARE_XCC
+	bool "XCC cross compiler (Windows; macOS/Linux with Wine)"
+endchoice
+
+config MICROWARE_PATH
+	string "Path of the Microware installation (MWOS)"
+	depends on MICROWARE_NATIVE_CC || MICROWARE_XCC
+
+endmenu
+
+menu "Extras"
+
+config EXTRA_GAMES
+	bool "Games (Q9-Games)"
+
+config EXTRA_DRIVEWIRE
+	bool "DriveWire server (files for /h0 and RV64 VIRT)"
+
+config EXTRA_MANPAGES
+	bool "Manual pages EN/DE"
+	default y
+
+endmenu
+
+menu "Settings"
+
+config INSTALL_DIR
+	string "Installation folder"
+	default "$(HOME)/Q9"
+
+config RELEASE
+	string "Q9 release (version or 'latest')"
+	default "latest"
+
+endmenu

@@ -1,0 +1,27 @@
+# Q9 installer
+
+German version: [README_de.md](README_de.md)
+
+Menu and helpers of the Q9 installer (concept: `DOC/07_installer.md`). Started with
+`q9install.sh` in the SDK root; needs Python 3 with curses.
+
+```sh
+./q9install.sh                  # menu, then a summary of the choice
+./q9install.sh menuconfig       # only the menu
+./q9install.sh profiles         # ready-made choices in configs/
+./q9install.sh defconfig sdk    # take one of them
+./q9install.sh summary          # what is chosen and what will be set up
+python3 installer/test_install.py
+```
+
+| File | Purpose |
+|---|---|
+| `Kconfig` | the menu: host system (detected), level, targets with emulator, cross systems, Q9 native, Microware path, extras, settings |
+| `q9config.py` | applies a profile, prints the summary and the plan; holds the table of packages per cross system and host |
+| `configs/` | profiles: `try_all`, `dev_arm`, `sdk` |
+| `kconfiglib/` | Kconfiglib 14.1.0 (`kconfiglib.py`, `menuconfig.py`), ISC license (`LICENSE.txt`) |
+| `test_install.py` | tests of the menu rules, the profiles and the plan |
+
+The choice is kept in `.config` beside `q9install.sh` (`Q9_CONFIG` selects another file).
+Step 1 only chooses; installing packages, sources, images and emulators follows.
+Microware compilers are never installed; only their path is entered.

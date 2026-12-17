@@ -1,0 +1,5 @@
+# SDK: all sources, all targets, all tools, Q9 native, extras
+CONFIG_LEVEL_SDK=y
+CONFIG_NATIVE_DEV=y
+CONFIG_EXTRA_GAMES=y
+CONFIG_EXTRA_DRIVEWIRE=y
