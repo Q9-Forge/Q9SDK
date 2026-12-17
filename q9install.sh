@@ -9,23 +9,24 @@
 #              emulators) follows in later steps.
 #              Usage: q9install.sh [menuconfig | summary | defconfig NAME | profiles | host | help]
 #              Without a command: menuconfig, then summary.
-#              Environment: Q9_CONFIG (default: .config beside this script), Q9_HOST (detected).
+#              Environment: Q9_INSTALL_CONFIG (default: .config beside this script), Q9_INSTALL_HOST (detected).
 #              Needs Python 3 with curses; when it is missing the installer offers to set it
 #              up (apt-get, dnf, zypper, pacman, apk, brew; sudo when not root). Q9_YES=1
 #              answers such questions with yes. Start from the web: q9get.sh.
 # Owner:       afoe
-# Version:     0.2
+# Version:     0.3
 #
 # Edition History:
 #   #  Date        Comments                                                         By
 #   -- ----------  ---------------------------------------------------------------  ---
 #   1  2026-12-17  First version: host detection, menuconfig, defconfig, summary    afoe
 #   2  2026-12-17  Sets up a missing Python 3 (with curses) after asking            afoe
+#   3  2026-12-17  Own names Q9_INSTALL_HOST/_CONFIG (q9env.sh uses Q9_HOST/_CONFIG) afoe
 #-------------------------------------------------------------------------------------------------
 set -eu
 here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 install_dir=$here/installer
-config=${Q9_CONFIG:-$here/.config}
+config=${Q9_INSTALL_CONFIG:-$here/.config}
 
 detect_host() {
     case "$(uname -s)/$(uname -m)" in
@@ -59,7 +60,7 @@ python_install_command() {
         command -v sudo >/dev/null 2>&1 || return 0
         sudo='sudo '
     fi
-    case "$Q9_HOST" in
+    case "$Q9_INSTALL_HOST" in
         MACOS_*)
             command -v brew >/dev/null 2>&1 && echo "brew install python"
             return 0
@@ -92,7 +93,7 @@ need_python() {
         fi
         echo "  set it up with: $cmd" >&2
     else
-        case "$Q9_HOST" in
+        case "$Q9_INSTALL_HOST" in
             MACOS_*)
                 echo "  macOS: xcode-select --install   (Command Line Tools bring python3)" >&2 ;;
             LINUX_*)
@@ -109,19 +110,19 @@ kconfig() {
     # Run a Kconfiglib tool with the Q9 menu and the .config file
     tool=$1
     shift
-    KCONFIG_CONFIG=$config PYTHONPATH=$install_dir/kconfiglib Q9_HOST=$Q9_HOST \
+    KCONFIG_CONFIG=$config PYTHONPATH=$install_dir/kconfiglib Q9_INSTALL_HOST=$Q9_INSTALL_HOST \
         python3 "$install_dir/$tool" "$@"
 }
 
-Q9_HOST=${Q9_HOST:-$(detect_host)}
-export Q9_HOST
+Q9_INSTALL_HOST=${Q9_INSTALL_HOST:-$(detect_host)}
+export Q9_INSTALL_HOST
 command=${1:-}
 case "$command" in
     help|-h|--help|-\?)
         sed -n 's/^# Description: //p; s/^#              //p' "$0" | sed -n '1,11p'
         ;;
     host)
-        echo "$Q9_HOST"
+        echo "$Q9_INSTALL_HOST"
         ;;
     menuconfig)
         need_python

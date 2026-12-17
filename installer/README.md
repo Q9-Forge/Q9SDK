@@ -29,6 +29,6 @@ python3 installer/test_install.py
 | `kconfiglib/` | Kconfiglib 14.1.0 (`kconfiglib.py`, `menuconfig.py`), ISC license (`LICENSE.txt`) |
 | `test_install.py` | tests of the menu rules, the profiles and the plan |
 
-The choice is kept in `.config` beside `q9install.sh` (`Q9_CONFIG` selects another file).
+The choice is kept in `.config` beside `q9install.sh` (`Q9_INSTALL_CONFIG` selects another file).
 Step 1 only chooses; installing packages, sources, images and emulators follows.
 Microware compilers are never installed; only their path is entered.

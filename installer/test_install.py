@@ -7,13 +7,14 @@
 #              the profiles in configs/ and the package plan per host. Runs without a terminal.
 #              Usage: python3 installer/test_install.py
 # Owner:       afoe
-# Version:     0.2
+# Version:     0.3
 #
 # Edition History:
 #   #  Date        Comments                                                         By
 #   -- ----------  ---------------------------------------------------------------  ---
 #   1  2026-12-17  First version                                                    afoe
 #   2  2026-12-17  q9get.sh: fetch, refresh, foreign folders, archives without SDK  afoe
+#   3  2026-12-17  Q9_INSTALL_HOST/Q9_INSTALL_CONFIG apart from q9env.sh            afoe
 #-------------------------------------------------------------------------------------------------
 import os
 import shutil
@@ -32,7 +33,7 @@ import q9config  # noqa: E402
 
 def menu(host, *settings):
     """The menu for a host with some CONFIG_ settings applied (like a defconfig)."""
-    os.environ['Q9_HOST'] = host
+    os.environ['Q9_INSTALL_HOST'] = host
     kconf = kconfiglib.Kconfig(str(HERE / 'Kconfig'), warn_to_stderr=False)
     with tempfile.NamedTemporaryFile('w', suffix='.config', delete=False) as f:
         f.write('\n'.join(settings) + '\n')
@@ -49,7 +50,7 @@ def on(kconf, name):
 
 class InstallerMenuTest(unittest.TestCase):
     def test_no_warnings(self):
-        os.environ['Q9_HOST'] = 'MACOS_ARM64'
+        os.environ['Q9_INSTALL_HOST'] = 'MACOS_ARM64'
         kconf = kconfiglib.Kconfig(str(HERE / 'Kconfig'), warn_to_stderr=False)
         self.assertEqual(kconf.warnings, [])
 
@@ -121,7 +122,7 @@ class InstallerMenuTest(unittest.TestCase):
         for profile in sorted((HERE / 'configs').iterdir()):
             with self.subTest(profile=profile.name):
                 with tempfile.TemporaryDirectory() as tmp:
-                    env = dict(os.environ, Q9_HOST='MACOS_ARM64', KCONFIG_CONFIG=f'{tmp}/.config')
+                    env = dict(os.environ, Q9_INSTALL_HOST='MACOS_ARM64', KCONFIG_CONFIG=f'{tmp}/.config')
                     subprocess.run([sys.executable, str(HERE / 'q9config.py'), 'defconfig',
                                     str(profile)], check=True, capture_output=True, env=env)
                     out = subprocess.run([sys.executable, str(HERE / 'q9config.py'), 'summary'],
@@ -132,8 +133,8 @@ class InstallerMenuTest(unittest.TestCase):
     def test_q9install_script(self):
         root = HERE.parent
         with tempfile.TemporaryDirectory() as tmp:
-            env = dict(os.environ, Q9_CONFIG=f'{tmp}/.config')
-            env.pop('Q9_HOST', None)
+            env = dict(os.environ, Q9_INSTALL_CONFIG=f'{tmp}/.config')
+            env.pop('Q9_INSTALL_HOST', None)
             run = lambda *a: subprocess.run(['sh', str(root / 'q9install.sh'), *a],
                                             capture_output=True, text=True, env=env)
             self.assertIn(run('host').stdout.strip(), q9config.HOSTS + ['UNKNOWN'])
@@ -142,6 +143,12 @@ class InstallerMenuTest(unittest.TestCase):
             self.assertEqual(run('defconfig', 'nothing').returncode, 2)
             self.assertEqual(run('bogus').returncode, 2)
             self.assertIn('try_all', run('profiles').stdout)
+            # q9env.sh sets Q9_HOST (a letter) and Q9_CONFIG (a build configuration):
+            # the installer must not take them for its own host and choice file
+            env.update(Q9_HOST='A', Q9_CONFIG='AQQ')
+            self.assertIn(run('host').stdout.strip(), q9config.HOSTS + ['UNKNOWN'])
+            self.assertIn('SDK (all sources', run('summary').stdout)
+            self.assertFalse((HERE / 'AQQ').exists())
 
     @unittest.skipUnless(shutil.which('curl') or shutil.which('wget'), 'no curl or wget')
     def test_q9get_script(self):

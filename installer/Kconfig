@@ -1,17 +1,17 @@
 # Q9 installer menu (Kconfig, read with Kconfiglib). DOC/07_installer_de.md.
 # Order agreed on 2026-12-17: host system, level, targets (each with emulator),
 # cross systems (only those with a compiler on the host), Q9 native, Microware path, extras.
-# q9install.sh sets Q9_HOST to the detected host before it starts the menu.
+# q9install.sh sets Q9_INSTALL_HOST to the detected host before it starts the menu.
 
 mainmenu "Q9 installation"
 
 choice HOST
-	prompt "Host system (detected: $(Q9_HOST))"
-	default HOST_MACOS_ARM64 if "$(Q9_HOST)" = "MACOS_ARM64"
-	default HOST_MACOS_X86_64 if "$(Q9_HOST)" = "MACOS_X86_64"
-	default HOST_LINUX_X86_64 if "$(Q9_HOST)" = "LINUX_X86_64"
-	default HOST_LINUX_ARM64 if "$(Q9_HOST)" = "LINUX_ARM64"
-	default HOST_WINDOWS if "$(Q9_HOST)" = "WINDOWS"
+	prompt "Host system (detected: $(Q9_INSTALL_HOST))"
+	default HOST_MACOS_ARM64 if "$(Q9_INSTALL_HOST)" = "MACOS_ARM64"
+	default HOST_MACOS_X86_64 if "$(Q9_INSTALL_HOST)" = "MACOS_X86_64"
+	default HOST_LINUX_X86_64 if "$(Q9_INSTALL_HOST)" = "LINUX_X86_64"
+	default HOST_LINUX_ARM64 if "$(Q9_INSTALL_HOST)" = "LINUX_ARM64"
+	default HOST_WINDOWS if "$(Q9_INSTALL_HOST)" = "WINDOWS"
 	help
 	  The computer Q9 is installed on. It is detected; change it only to
 	  prepare an installation for another computer.
