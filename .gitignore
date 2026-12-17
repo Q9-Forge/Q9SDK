@@ -18,3 +18,4 @@
 
 # Choice of the installer menu (q9install.sh)
 /.config
+__pycache__/
