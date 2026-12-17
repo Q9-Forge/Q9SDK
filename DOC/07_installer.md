@@ -2,7 +2,8 @@
 
 German version: [07_installer_de.md](07_installer_de.md)
 
-Status: 2026-12-17. Step 1 (menu, profiles, summary) is built: `q9install.sh`,
+Status: 2026-12-17. Step 1 (menu, profiles, summary) and the start script `q9get.sh`
+are built: `q9install.sh`,
 `installer/`; everything else is planning.
 
 ## 1. Goal
@@ -20,10 +21,13 @@ installing packages (`brew`, `apt`), fetching repositories (`git clone`), buildi
 ## 2. Flow
 
 ```
-q9install.sh  (start script, the only file one downloads)
+q9get.sh  (start script, the only file one downloads; needs curl or wget)
+  │  fetches Q9SDK as an archive from GitHub (no Git) into ~/Q9/Q9SDK, starts q9install.sh
+  ▼
+q9install.sh
   │  1. detect the host (macOS arm64/x86_64, Linux x86_64/arm64; Windows later)
-  │  2. Python 3 present? otherwise: a note or its installation (see 6.2)
-  │  3. fetch the installer: Q9SDK as a release ZIP or git clone (depending on the choice, see 3)
+  │  2. Python 3 with curses present? otherwise set it up after asking
+  │     (apt-get, dnf, zypper, pacman, apk, brew; sudo when not root)
   ▼
 q9install.sh menuconfig  (Kconfiglib, a menu like the Linux kernel's; no qmake needed)
   │  writes .config
@@ -50,7 +54,7 @@ only adds what was newly chosen.
 |---|---|---|
 | Source | GitHub release of Q9SDK (`qmake release`) | `git clone --recurse-submodules` Q9SDK |
 | Content | ZIP per port, `flux` package, `drivewire` if wanted | SDK, SRC/ repositories, tool chains |
-| Needs | `curl`, `unzip`, Python 3 (only for the menu) | Homebrew/apt, tool chains per target |
+| Needs | `curl` or `wget`, `tar`, Python 3 (only for the menu) | Homebrew/apt, tool chains per target |
 | Result | `Q9-Dist/<ARCH>/<PORT>` with `run.sh`, emulators in `EMU/` | the same, built from the sources |
 
 Already there:
@@ -124,9 +128,14 @@ It is delivered without Git:
 
 - **Release file:** `qmake release` adds `q9-installer-<version>.zip`
   (`q9install.sh`, Kconfig, Kconfiglib; about 100 KB).
-- **One-liner:**
-  `curl -fsSL https://github.com/Q9-Forge/Q9SDK/releases/latest/download/q9install.sh | sh`
-  downloads the installer ZIP of the latest release and starts it.
+- **One-liner (built):**
+  `curl -fsSL https://raw.githubusercontent.com/Q9-Forge/Q9SDK/main/q9get.sh | sh`
+  fetches Q9SDK as an archive into `~/Q9/Q9SDK` and starts `q9install.sh`. Without `curl`
+  (e.g. a slim Debian, also in WSL) in one line:
+  `sudo apt install -y curl && curl -fsSL …/q9get.sh | sh`. Options after `sh -s --`:
+  `--dir`, `--branch`, `--no-run`. A second run refreshes the SDK and keeps the `.config`;
+  a foreign folder that is not empty is left alone. With the first release the one-liner
+  points at the release file instead of `main`.
 
 Only contributors need Git:
 
@@ -138,11 +147,11 @@ Only contributors need Git:
 
 ```
 <installation folder>/           e.g. ~/Q9
-├── Q9SDK/                       level 2 (from the SDK ZIP) or 3 (git clone)
+├── Q9SDK/                       from q9get.sh, level 2 (SDK ZIP) or 3 (git clone)
+│   └── .config                  the choice from menuconfig (beside q9install.sh)
 ├── Q9-Dist/                     images per port (downloaded or built)
 │   ├── 68K/CB030/ … ARM32/PIZERO/ … with RUN/run.sh
 │   └── EMU/                     flux / drivewire, when installed without the SDK
-└── .config                      the choice from menuconfig
 ```
 
 Without the SDK, `run.sh` looks for the emulators in `EMU/` (it does so today).
@@ -151,8 +160,10 @@ Without the SDK, `run.sh` looks for the emulators in `EMU/` (it does so today).
 
 1. **Start without the SDK:** settled – release file `q9-installer-<version>.zip` or a
    one-liner with `curl`; no Git and no clone for levels 1 and 2 (see 5).
-2. **Python on fresh Macs:** only after `xcode-select --install`. For "Try", a simple
-   fallback in the start script (questions with `read`), so that no Python is needed?
+2. **Python:** on Linux `q9install.sh` sets it up itself after asking (tested in Debian,
+   Ubuntu, Fedora, Alpine, also as a user with sudo). On fresh Macs without Homebrew
+   `xcode-select --install` remains. Open: a fallback without Python (questions with
+   `read`) for "Try"?
 3. **First release:** the "ready-made" way needs published releases
    (`qmake release -DRELEASE_MODE=draft`, then publish). Who publishes, how often?
 4. **Q9-Boot is private:** only those with access can build the CB030 ROM. Everybody else
@@ -181,5 +192,5 @@ Without the SDK, `run.sh` looks for the emulators in `EMU/` (it does so today).
 2. `q9doctor.sh --config`: checks exactly the choice.
 3. `q9setup.sh apply` for macOS arm64 and the "build" way (everything for it exists).
 4. The "ready-made" way: first release, download and unpack, `EMU/`.
-5. Start script `q9install.sh` for users without the SDK.
+5. ✅ Start script `q9get.sh` for users without the SDK; Python is set up when needed.
 6. Linux, then further hosts (emulator packages per host).

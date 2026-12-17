@@ -10,14 +10,17 @@
 #              Usage: q9install.sh [menuconfig | summary | defconfig NAME | profiles | host | help]
 #              Without a command: menuconfig, then summary.
 #              Environment: Q9_CONFIG (default: .config beside this script), Q9_HOST (detected).
-#              Needs Python 3 with curses (macOS: Command Line Tools; Linux: python3).
+#              Needs Python 3 with curses; when it is missing the installer offers to set it
+#              up (apt-get, dnf, zypper, pacman, apk, brew; sudo when not root). Q9_YES=1
+#              answers such questions with yes. Start from the web: q9get.sh.
 # Owner:       afoe
-# Version:     0.1
+# Version:     0.2
 #
 # Edition History:
 #   #  Date        Comments                                                         By
 #   -- ----------  ---------------------------------------------------------------  ---
 #   1  2026-12-17  First version: host detection, menuconfig, defconfig, summary    afoe
+#   2  2026-12-17  Sets up a missing Python 3 (with curses) after asking            afoe
 #-------------------------------------------------------------------------------------------------
 set -eu
 here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
@@ -35,15 +38,71 @@ detect_host() {
     esac
 }
 
-need_python() {
-    if ! command -v python3 >/dev/null 2>&1; then
-        echo "q9install: Python 3 is needed for the menu." >&2
-        case "$Q9_HOST" in
-            MACOS_*) echo "  macOS: xcode-select --install   (Command Line Tools bring python3)" >&2 ;;
-            LINUX_*) echo "  Linux: sudo apt-get install python3   (or the package manager of the system)" >&2 ;;
-        esac
-        exit 2
+python_ok() {
+    # python3 that really runs (the macOS stub without Command Line Tools does not) and has curses
+    command -v python3 >/dev/null 2>&1 && python3 -c 'import curses' >/dev/null 2>&1
+}
+
+ask_yes() {
+    # Ask a yes/no question on the terminal; Q9_YES=1 answers yes, no terminal answers no
+    [ "${Q9_YES:-0}" = 1 ] && return 0
+    (: </dev/tty) 2>/dev/null || return 1
+    printf '%s [Y/n] ' "$1" >/dev/tty 2>/dev/null
+    read -r answer </dev/tty 2>/dev/null || return 1
+    case "$answer" in ""|y|Y|yes|j|J|ja) return 0 ;; *) return 1 ;; esac
+}
+
+python_install_command() {
+    # The command that installs Python 3 with curses on this host, or nothing
+    sudo=
+    if [ "$(id -u)" != 0 ]; then
+        command -v sudo >/dev/null 2>&1 || return 0
+        sudo='sudo '
     fi
+    case "$Q9_HOST" in
+        MACOS_*)
+            command -v brew >/dev/null 2>&1 && echo "brew install python"
+            return 0
+            ;;
+    esac
+    if command -v apt-get >/dev/null 2>&1; then
+        echo "${sudo}apt-get update && ${sudo}apt-get install -y python3"
+    elif command -v dnf >/dev/null 2>&1; then
+        echo "${sudo}dnf install -y python3"
+    elif command -v zypper >/dev/null 2>&1; then
+        echo "${sudo}zypper install -y python3 python3-curses"
+    elif command -v pacman >/dev/null 2>&1; then
+        echo "${sudo}pacman -S --needed --noconfirm python"
+    elif command -v apk >/dev/null 2>&1; then
+        echo "${sudo}apk add python3"
+    fi
+}
+
+need_python() {
+    # Python 3 with curses runs the menu: offer to set it up when it is missing
+    python_ok && return 0
+    echo "q9install: the menu needs Python 3 (with curses), which is missing here." >&2
+    cmd=$(python_install_command)
+    if [ -n "$cmd" ]; then
+        if ask_yes "Set it up now with: $cmd ?"; then
+            sh -c "$cmd" || { echo "q9install: setting up Python failed" >&2; exit 2; }
+            python_ok && return 0
+            echo "q9install: Python 3 is there now, but without curses" >&2
+            exit 2
+        fi
+        echo "  set it up with: $cmd" >&2
+    else
+        case "$Q9_HOST" in
+            MACOS_*)
+                echo "  macOS: xcode-select --install   (Command Line Tools bring python3)" >&2 ;;
+            LINUX_*)
+                echo "  Linux: install python3 with the package manager of the system (as root)" >&2 ;;
+            WINDOWS)
+                echo "  Windows: python.org, then: py -m pip install windows-curses" >&2 ;;
+        esac
+    fi
+    echo "  then start again: ./q9install.sh" >&2
+    exit 2
 }
 
 kconfig() {
@@ -59,7 +118,7 @@ export Q9_HOST
 command=${1:-}
 case "$command" in
     help|-h|--help|-\?)
-        sed -n 's/^# Description: //p; s/^#              //p' "$0" | sed -n '1,9p'
+        sed -n 's/^# Description: //p; s/^#              //p' "$0" | sed -n '1,11p'
         ;;
     host)
         echo "$Q9_HOST"

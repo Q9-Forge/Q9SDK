@@ -3,7 +3,14 @@
 German version: [README_de.md](README_de.md)
 
 Menu and helpers of the Q9 installer (concept: `DOC/07_installer.md`). Started with
-`q9install.sh` in the SDK root; needs Python 3 with curses.
+`q9install.sh` in the SDK root; needs Python 3 with curses and offers to set it up when it
+is missing. Without the SDK, the start script fetches it (no Git needed):
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/Q9-Forge/Q9SDK/main/q9get.sh | sh
+# Debian/Ubuntu without curl:
+sudo apt install -y curl && curl -fsSL https://raw.githubusercontent.com/Q9-Forge/Q9SDK/main/q9get.sh | sh
+```
 
 ```sh
 ./q9install.sh                  # menu, then a summary of the choice

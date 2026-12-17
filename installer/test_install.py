@@ -7,14 +7,16 @@
 #              the profiles in configs/ and the package plan per host. Runs without a terminal.
 #              Usage: python3 installer/test_install.py
 # Owner:       afoe
-# Version:     0.1
+# Version:     0.2
 #
 # Edition History:
 #   #  Date        Comments                                                         By
 #   -- ----------  ---------------------------------------------------------------  ---
 #   1  2026-12-17  First version                                                    afoe
+#   2  2026-12-17  q9get.sh: fetch, refresh, foreign folders, archives without SDK  afoe
 #-------------------------------------------------------------------------------------------------
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -140,6 +142,46 @@ class InstallerMenuTest(unittest.TestCase):
             self.assertEqual(run('defconfig', 'nothing').returncode, 2)
             self.assertEqual(run('bogus').returncode, 2)
             self.assertIn('try_all', run('profiles').stdout)
+
+    @unittest.skipUnless(shutil.which('curl') or shutil.which('wget'), 'no curl or wget')
+    def test_q9get_script(self):
+        import tarfile
+        root = HERE.parent
+        with tempfile.TemporaryDirectory() as tmp:
+            # An archive like GitHub's: one top folder with the SDK files the installer needs
+            archive = Path(tmp, 'sdk.tar.gz')
+            with tarfile.open(archive, 'w:gz') as tar:
+                for name in ('q9install.sh', 'q9get.sh', 'installer'):
+                    tar.add(root / name, f'Q9SDK-main/{name}',
+                            filter=lambda i: None if '__pycache__' in i.name else i)
+            empty = Path(tmp, 'empty.tar.gz')
+            with tarfile.open(empty, 'w:gz') as tar:
+                tar.add(root / 'installer' / 'Kconfig', 'Q9SDK-main/Kconfig')
+
+            def get(target, url=archive):
+                return subprocess.run(['sh', str(root / 'q9get.sh'), '--url', f'file://{url}',
+                                       '--dir', str(target), '--no-run'],
+                                      capture_output=True, text=True)
+
+            sdk = Path(tmp, 'Q9', 'Q9SDK')
+            self.assertEqual(get(sdk).returncode, 0)
+            self.assertTrue(os.access(sdk / 'q9install.sh', os.X_OK))
+            host = subprocess.run([str(sdk / 'q9install.sh'), 'host'],
+                                  capture_output=True, text=True).stdout.strip()
+            self.assertIn(host, q9config.HOSTS + ['UNKNOWN'])
+            # A second run refreshes the SDK and keeps the choice
+            (sdk / '.config').write_text('CONFIG_LEVEL_TRY=y\n')
+            self.assertEqual(get(sdk).returncode, 0)
+            self.assertEqual((sdk / '.config').read_text(), 'CONFIG_LEVEL_TRY=y\n')
+            # A folder with other things in it is left alone
+            other = Path(tmp, 'other')
+            other.mkdir()
+            (other / 'mine.txt').write_text('x')
+            self.assertEqual(get(other).returncode, 2)
+            self.assertEqual(os.listdir(other), ['mine.txt'])
+            # An archive without a Q9 SDK is refused
+            self.assertEqual(get(Path(tmp, 'new'), empty).returncode, 2)
+            self.assertFalse((Path(tmp, 'new') / 'Kconfig').exists())
 
 
 if __name__ == '__main__':
