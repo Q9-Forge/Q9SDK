@@ -11,19 +11,21 @@ Die Emulatoren, die das Q9-Projekt selbst baut, für einen Entwicklungsrechner
 | `flux-q9-arm64` | Starter für den Port `ARM64/VIRT`; nimmt das QEMU daneben |
 | `flux-pi400` | Starter für die Maschine Raspberry Pi 4B von QEMU |
 | `q9.exe` | Q9-Flux-68k, Emulator des 68030-Boards CB030 |
-| `REQUIRES.txt` | Homebrew-Pakete, die die Programme brauchen |
+| `lib/` | die Bibliotheken, die die Programme laden (aus Homebrew übernommen) |
+| `REQUIRES.txt` | Hinweis: keine Homebrew-Pakete nötig |
 | `BUILD.txt`, `SHA256SUMS` | Version, Quellen, Prüfsummen |
 
 ## Installieren
 
-1. Die Homebrew-Pakete aus `REQUIRES.txt` installieren.
-2. Entweder die ZIP-Datei in den Ordner `EMU` einer Distribution entpacken oder
-   sie für das ganze SDK mit `qmake install` in `$Q9SDK/DEVTOOLS` einrichten
-   (kopiert die Programme nach `$Q9SDK/DEVTOOLS/<host>/BIN`). Die Startskripte
-   `run.sh` der Distributionen suchen an beiden Stellen.
+Entweder die ZIP-Datei in den Ordner `EMU` einer Distribution entpacken oder sie
+für das ganze SDK mit `qmake install` in `$Q9SDK/DEVTOOLS` einrichten (kopiert die
+Programme und `lib/` nach `$Q9SDK/DEVTOOLS/<host>/BIN`). Die Startskripte `run.sh`
+der Distributionen suchen an beiden Stellen.
 
-Die Programme sind für einen Host gebaut (z. B. macOS auf Apple-Prozessoren)
-und laden die Homebrew-Bibliotheken nach; ein eigenständiges Paket ist geplant.
+Das Paket ist eigenständig: Die Programme sind für einen Host gebaut (z. B. macOS
+auf Apple-Prozessoren) und laden ihre Bibliotheken aus `lib/` neben sich
+(`@executable_path/lib`); Homebrew wird zum Ausführen nicht gebraucht. `lib/` muss
+neben den Programmen bleiben.
 
 ## Bauen
 
@@ -34,9 +36,17 @@ und laden die Homebrew-Bibliotheken nach; ein eigenständiges Paket ist geplant.
    und `ninja` – beim ersten Mal einige Minuten;
 2. prüft, dass das QEMU das Gerät `q9-dhf` kennt;
 3. baut `q9.exe` (`make native` in `Q9-Flux-68k`);
-4. stellt das Paket in `Q9-Dist/ADDONS/flux-<host>` zusammen, ermittelt die
-   Homebrew-Pakete mit `otool -L` für `REQUIRES.txt` und schreibt die ZIP-Datei
-   `q9-flux-<host>-<version>.zip`.
+4. stellt das Paket in `Q9-Dist/ADDONS/flux-<host>` zusammen;
+5. macht es mit `q9bundle.py` eigenständig: alle Bibliotheken außerhalb des
+   Systems (rekursiv) nach `lib/`, Ladebefehle auf `@executable_path/lib` und
+   `@loader_path` umgeschrieben, neu signiert (ad hoc); SDL3, das `sdl2-compat`
+   erst zur Laufzeit lädt, kommt als `lib/libSDL3.dylib` dazu. Danach darf kein
+   Programm mehr etwas aus `/opt/homebrew` laden (geprüft mit
+   `DYLD_PRINT_LIBRARIES`);
+6. schreibt die ZIP-Datei `q9-flux-<host>-<version>.zip`.
+
+Zum Bauen braucht man weiter die Homebrew-Pakete, gegen die QEMU und `q9.exe`
+gelinkt werden; nur das fertige Paket kommt ohne sie aus.
 
 Mit `-DQ9_FLUX=/pfad/zu/Q9-Flux` lässt sich eine andere Arbeitskopie nehmen,
 etwa eine, in der QEMU schon gebaut ist.

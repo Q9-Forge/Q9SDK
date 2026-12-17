@@ -10,18 +10,25 @@ The emulators the Q9 project builds itself, for one development system (host):
 | `flux-q9-arm64` | launcher for the port `ARM64/VIRT`; uses the QEMU beside it |
 | `flux-pi400` | launcher for QEMU's Raspberry Pi 4B machine |
 | `q9.exe` | Q9-Flux-68k, emulator of the 68030 board CB030 |
-| `REQUIRES.txt` | Homebrew packages the programs need |
+| `lib/` | the libraries the programs load (taken over from Homebrew) |
+| `REQUIRES.txt` | note: no Homebrew packages needed |
 | `BUILD.txt`, `SHA256SUMS` | version, sources, checksums |
 
 ## Install
 
-1. Install the Homebrew packages named in `REQUIRES.txt`.
-2. Either unpack the ZIP file into the folder `EMU` of a distribution, or install it
-   for the whole SDK with `qmake install` in `$Q9SDK/DEVTOOLS` (copies the programs to
-   `$Q9SDK/DEVTOOLS/<host>/BIN`). The start scripts `run.sh` of the distributions look
-   in both places.
+Either unpack the ZIP file into the folder `EMU` of a distribution, or install it for the
+whole SDK with `qmake install` in `$Q9SDK/DEVTOOLS` (copies the programs and `lib/` to
+`$Q9SDK/DEVTOOLS/<host>/BIN`). The start scripts `run.sh` of the distributions look in
+both places.
 
-The programs are built for one host (e.g. macOS on Apple silicon) and link the
-Homebrew libraries; a self-contained package is planned.
+The package is self-contained: the programs are built for one host (e.g. macOS on Apple
+silicon) and load their libraries from `lib/` beside them (`@executable_path/lib`);
+Homebrew is not needed to run them. `lib/` must stay beside the programs.
 
-Build: `qmake flux` in `$Q9SDK/DEVTOOLS`.
+Build: `qmake flux` in `$Q9SDK/DEVTOOLS`. It builds QEMU from `SRC/Q9-Flux` if needed and
+`q9.exe`, then `q9bundle.py` copies every library outside the system (recursively) into
+`lib/`, rewrites the load commands to `@executable_path/lib` and `@loader_path` and signs
+again (ad hoc); SDL3, which `sdl2-compat` loads only at run time, is added as
+`lib/libSDL3.dylib`. Afterwards no program may load anything from `/opt/homebrew`
+(checked with `DYLD_PRINT_LIBRARIES`). Building still needs the Homebrew packages QEMU
+and `q9.exe` link against; only the finished package works without them.

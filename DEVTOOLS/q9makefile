@@ -3,14 +3,15 @@
 #
 # Description: Tools of the development systems and the add-on packages for one host
 #              (DOC/05_ports.md). First add-on: flux, the emulators we build ourselves (QEMU with
-#              the Q9 device models, the ARM64 launchers, Q9-Flux-68k). The package needs the
-#              Homebrew libraries the programs were linked with (REQUIRES.txt). Second add-on:
+#              the Q9 device models, the ARM64 launchers, Q9-Flux-68k). The package is
+#              self-contained: q9bundle.py copies the libraries the programs load (Homebrew) into
+#              lib/ and rewrites the load commands, so no Homebrew is needed to run it. Second add-on:
 #              drivewire, the DriveWire server of Boisy Pitre (Swift; submodule SRC/DriveWire,
 #              our fork of DrPitre/DriveWire), which serves /dd to the ports without a Q9 device
 #              model (RV64/VIRT). install also puts q9emu there, the launcher for all emulators.
 #              Run qmake without a target for the list of targets.
 # Owner:       afoe / cla
-# Version:     0.5
+# Version:     0.6
 #
 # Edition History:
 #   #  Date        Comments                                                         By
@@ -20,6 +21,7 @@
 #   3  2026-12-16  Add-on package drivewire; install takes every package built      cla
 #   4  2026-12-17  drivewire built from the submodule SRC/DriveWire (fork)           cla
 #   5  2026-12-17  install copies q9emu                                             cla
+#   6  2026-12-17  flux self-contained (q9bundle.py, lib/); install copies lib/       cla
 #-------------------------------------------------------------------------------------------------
 
 [global]
@@ -72,8 +74,9 @@ flux:
 	mkdir -p "$(FLUX_WORK)" "$(FLUX_OUT)"
 	cp "$(QEMU_BIN)" "$(PI400)/bin/flux-q9-arm64" "$(PI400)/bin/flux-pi400" "$(FLUX68K_BIN)" "$(FLUX_OUT)/"
 	cp ADDON_FLUX.md ADDON_FLUX_de.md "$(FLUX_OUT)/"
-	sh -c 'for f in "$(FLUX_OUT)/qemu-system-aarch64" "$(FLUX_OUT)/q9.exe"; do otool -L "$f"; done | sed -n "s|.*/opt/homebrew/opt/\([^/]*\)/.*|\1|p" | LC_ALL=C sort -u' > "$(FLUX_WORK)/requires"
-	sh -c 'printf "%s\n" "Homebrew packages the programs of flux need:" "" "    brew install `tr "\n" " " < "$(FLUX_WORK)/requires"`"' > "$(FLUX_OUT)/REQUIRES.txt"
+	sh -c 'sdl3="`brew --prefix sdl3 2>/dev/null`/lib/libSDL3.0.dylib"; if [ -f "$sdl3" ]; then python3 q9bundle.py "$(FLUX_OUT)" --extra "$sdl3=libSDL3.dylib" qemu-system-aarch64 q9.exe; else python3 q9bundle.py "$(FLUX_OUT)" qemu-system-aarch64 q9.exe; fi'
+	sh -c 'cd "$(FLUX_OUT)" && for c in "qemu-system-aarch64 --version" "q9.exe --q9-info"; do if DYLD_PRINT_LIBRARIES=1 ./$c 2>&1 | grep -q "dyld.*/opt/homebrew"; then echo "$c: still loads Homebrew libraries" >&2; exit 1; fi; done'
+	echo "The programs of flux need no Homebrew packages: their libraries are in lib/." > "$(FLUX_OUT)/REQUIRES.txt"
 	echo "add-on    flux $(HOST)" > "$(FLUX_OUT)/BUILD.txt"
 	echo "version   $(VERSION)" >> "$(FLUX_OUT)/BUILD.txt"
 	date -u "+date      %Y-%m-%d %H:%M:%S UTC" >> "$(FLUX_OUT)/BUILD.txt"
@@ -111,7 +114,7 @@ drivewire:
 install:
 	mkdir -p "$(INSTALL_DIR)"
 	cp q9emu "$(INSTALL_DIR)/"
-	sh -c 'if test -x "$(FLUX_OUT)/flux-q9-arm64"; then cp "$(FLUX_OUT)/qemu-system-aarch64" "$(FLUX_OUT)/flux-q9-arm64" "$(FLUX_OUT)/flux-pi400" "$(FLUX_OUT)/q9.exe" "$(INSTALL_DIR)/" && echo "Installed flux into $(INSTALL_DIR)"; fi'
+	sh -c 'if test -x "$(FLUX_OUT)/flux-q9-arm64"; then cp "$(FLUX_OUT)/qemu-system-aarch64" "$(FLUX_OUT)/flux-q9-arm64" "$(FLUX_OUT)/flux-pi400" "$(FLUX_OUT)/q9.exe" "$(INSTALL_DIR)/" && rm -rf "$(INSTALL_DIR)/lib" && cp -R "$(FLUX_OUT)/lib" "$(INSTALL_DIR)/lib" && echo "Installed flux into $(INSTALL_DIR)"; fi'
 	sh -c 'if test -x "$(DW_OUT)/drivewire-server"; then cp "$(DW_OUT)/drivewire-server" "$(INSTALL_DIR)/" && echo "Installed drivewire into $(INSTALL_DIR)"; fi'
 	sh -c 'test -x "$(FLUX_OUT)/flux-q9-arm64" || test -x "$(DW_OUT)/drivewire-server" || echo "no add-on package built yet: qmake flux, qmake drivewire" >&2'
 
