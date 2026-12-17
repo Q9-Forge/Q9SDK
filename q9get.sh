@@ -7,7 +7,7 @@
 #              and starts q9install.sh there. Meant to be run straight from the web:
 #                curl -fsSL https://raw.githubusercontent.com/Q9-Forge/Q9SDK/main/q9get.sh | sh
 #              Debian/Ubuntu without curl:
-#                sudo apt install -y curl && curl -fsSL .../q9get.sh | sh
+#                sudo apt update && sudo apt install -y curl && curl -fsSL .../q9get.sh | sh
 #              Options (after "sh -s --" when piped):
 #                --dir DIR      folder for the SDK (default: ~/Q9/Q9SDK; ~/Q9 is the
 #                               installation folder the menu offers)
@@ -17,12 +17,13 @@
 #              A folder that already holds a Q9 SDK is refreshed in place; the choice made
 #              there (.config) is kept. Any other folder that is not empty is left alone.
 # Owner:       afoe
-# Version:     0.1
+# Version:     0.2
 #
 # Edition History:
 #   #  Date        Comments                                                         By
 #   -- ----------  ---------------------------------------------------------------  ---
 #   1  2026-12-17  First version                                                    afoe
+#   2  2026-12-18  apt update before apt install curl (fresh Debian has no lists)   afoe
 #-------------------------------------------------------------------------------------------------
 set -eu
 
@@ -60,7 +61,7 @@ if command -v curl >/dev/null 2>&1; then
 elif command -v wget >/dev/null 2>&1; then
     fetch() { wget -q "$1" -O "$2"; }
 else
-    die "neither curl nor wget found. Debian/Ubuntu: sudo apt install -y curl"
+    die "neither curl nor wget found. Debian/Ubuntu: sudo apt update && sudo apt install -y curl"
 fi
 command -v tar >/dev/null 2>&1 || die "tar not found"
 command -v gzip >/dev/null 2>&1 || die "gzip not found"

@@ -140,7 +140,7 @@ Ausgeliefert wird er ohne Git:
   `curl -fsSL https://raw.githubusercontent.com/Q9-Forge/Q9SDK/main/q9get.sh | sh`
   lädt das Q9SDK als Archiv nach `~/Q9/Q9SDK` und startet `q9install.sh`. Ohne `curl`
   (z. B. schlankes Debian, auch unter WSL) in einer Zeile:
-  `sudo apt install -y curl && curl -fsSL …/q9get.sh | sh`. Optionen nach `sh -s --`:
+  `sudo apt update && sudo apt install -y curl && curl -fsSL …/q9get.sh | sh`. Optionen nach `sh -s --`:
   `--dir`, `--branch`, `--no-run`. Ein zweiter Aufruf frischt das SDK auf und behält die
   `.config`; einen fremden, nicht leeren Ordner lässt er in Ruhe. Mit dem ersten Release
   zeigt der Einzeiler auf die Release-Datei statt auf `main`.

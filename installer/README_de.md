@@ -9,7 +9,7 @@ einzurichten, wenn es fehlt. Ohne SDK holt es das Startskript (ohne Git):
 ```sh
 curl -fsSL https://raw.githubusercontent.com/Q9-Forge/Q9SDK/main/q9get.sh | sh
 # Debian/Ubuntu ohne curl:
-sudo apt install -y curl && curl -fsSL https://raw.githubusercontent.com/Q9-Forge/Q9SDK/main/q9get.sh | sh
+sudo apt update && sudo apt install -y curl && curl -fsSL https://raw.githubusercontent.com/Q9-Forge/Q9SDK/main/q9get.sh | sh
 ```
 
 ```sh
@@ -25,7 +25,8 @@ python3 installer/test_install.py
 
 | Datei | Zweck |
 |---|---|
-| `Kconfig` | das Menü: Host-System (erkannt), Stufe, Targets mit Emulator, Cross-Systeme, Q9 nativ, Microware-Pfad, Extras, Einstellungen |
+| `Kconfig` | das Menü, jede Zeile mit Hilfetext (`?`), jeder Abschnitt mit einem Satz oben: Host-System (erkannt), Stufe, Targets mit Emulator, Cross-Systeme, Q9 nativ, Microware-Pfad, Extras, Einstellungen |
+| `q9menu.py` | startet das Menü (menuconfig von Kconfiglib) mit verständlicher Tastenleiste |
 | `q9config.py` | übernimmt ein Profil, gibt Zusammenfassung und Plan aus; enthält die Tabelle der Pakete je Cross-System und Host |
 | `configs/` | Profile: `try_all`, `dev_arm`, `sdk` |
 | `kconfiglib/` | Kconfiglib 14.1.0 (`kconfiglib.py`, `menuconfig.py`), ISC-Lizenz (`LICENSE.txt`) |

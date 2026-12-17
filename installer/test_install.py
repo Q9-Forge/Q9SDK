@@ -7,7 +7,7 @@
 #              the profiles in configs/ and the package plan per host. Runs without a terminal.
 #              Usage: python3 installer/test_install.py
 # Owner:       afoe
-# Version:     0.4
+# Version:     0.5
 #
 # Edition History:
 #   #  Date        Comments                                                         By
@@ -16,6 +16,7 @@
 #   2  2026-12-17  q9get.sh: fetch, refresh, foreign folders, archives without SDK  afoe
 #   3  2026-12-17  Q9_INSTALL_HOST/Q9_INSTALL_CONFIG apart from q9env.sh            afoe
 #   4  2026-12-18  env: start file per shell, settings, enter twice, remove         afoe
+#   5  2026-12-18  Help text on every line, a comment atop every menu, key hints     afoe
 #-------------------------------------------------------------------------------------------------
 import os
 import shutil
@@ -54,6 +55,26 @@ class InstallerMenuTest(unittest.TestCase):
         os.environ['Q9_INSTALL_HOST'] = 'MACOS_ARM64'
         kconf = kconfiglib.Kconfig(str(HERE / 'Kconfig'), warn_to_stderr=False)
         self.assertEqual(kconf.warnings, [])
+
+    def test_every_line_explained(self):
+        # Every line one can choose has a help text; every menu starts with a comment
+        kconf = menu('MACOS_ARM64')
+        for item in list(kconf.unique_defined_syms) + list(kconf.unique_choices):
+            for node in item.nodes:
+                if node.prompt:
+                    self.assertTrue(node.help, f'no help: {item.name}')
+        node = kconf.top_node.list
+        while node:
+            if node.is_menuconfig and node.item == kconfiglib.MENU:
+                self.assertEqual(node.list.item, kconfiglib.COMMENT, node.prompt[0])
+            node = node.next
+        self.assertEqual(kconf.top_node.list.item, kconfiglib.COMMENT)
+
+    def test_q9menu_key_hints(self):
+        sys.path.insert(0, str(HERE))
+        import q9menu
+        self.assertTrue(any('[?] explain' in line for line in q9menu.KEY_HINTS))
+        self.assertTrue(all(len(line) <= 80 for line in q9menu.KEY_HINTS))
 
     def test_host_defaults_to_the_detected_one(self):
         for host in q9config.HOSTS:

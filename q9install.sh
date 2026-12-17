@@ -16,7 +16,7 @@
 #              up (apt-get, dnf, zypper, pacman, apk, brew; sudo when not root). Q9_YES=1
 #              answers such questions with yes. Start from the web: q9get.sh.
 # Owner:       afoe
-# Version:     0.4
+# Version:     0.5
 #
 # Edition History:
 #   #  Date        Comments                                                         By
@@ -25,6 +25,7 @@
 #   2  2026-12-17  Sets up a missing Python 3 (with curses) after asking            afoe
 #   3  2026-12-17  Own names Q9_INSTALL_HOST/_CONFIG (q9env.sh uses Q9_HOST/_CONFIG) afoe
 #   4  2026-12-18  env: q9env.sh into the shell start file, after the menu as well   afoe
+#   5  2026-12-18  Menu through q9menu.py (key hints in plain words), a note first   afoe
 #-------------------------------------------------------------------------------------------------
 set -eu
 here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
@@ -129,7 +130,7 @@ case "$command" in
         ;;
     menuconfig)
         need_python
-        cd "$install_dir" && kconfig kconfiglib/menuconfig.py Kconfig
+        cd "$install_dir" && kconfig q9menu.py Kconfig
         ;;
     defconfig)
         need_python
@@ -151,7 +152,10 @@ case "$command" in
         ;;
     "")
         need_python
-        (cd "$install_dir" && kconfig kconfiglib/menuconfig.py Kconfig)
+        echo "Q9 installer: the menu opens now. Arrow keys move, Enter opens or chooses,"
+        echo "[?] explains the selected line, Q quits and asks whether to save."
+        [ -t 0 ] && [ "${Q9_YES:-0}" != 1 ] && { printf 'Press Enter to start ... '; read -r _; }
+        (cd "$install_dir" && kconfig q9menu.py Kconfig)
         (cd "$install_dir" && kconfig q9config.py summary)
         [ -f "$config" ] || exit 0
         cd "$install_dir" && kconfig q9config.py env
