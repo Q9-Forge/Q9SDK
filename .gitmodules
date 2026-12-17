@@ -18,3 +18,7 @@
 	path = SRC/Q9-Games
 	url = ../Q9-Games.git
 	branch = main
+[submodule "SRC/DriveWire"]
+	path = SRC/DriveWire
+	url = ../DriveWire.git
+	branch = main
