@@ -2,8 +2,12 @@
 # Order agreed on 2026-12-17: host system, level, targets (each with emulator),
 # cross systems (only those with a compiler on the host), Q9 native, Microware path, extras.
 # q9install.sh sets Q9_INSTALL_HOST to the detected host before it starts the menu.
+# Every line has a help text ([?] in the menu); every menu starts with a comment that says
+# what it is for (test_install.py checks both).
 
 mainmenu "Q9 installation"
+
+comment "Choose what to install. [?] explains the selected line."
 
 choice HOST
 	prompt "Host system (detected: $(Q9_INSTALL_HOST))"
@@ -13,19 +17,34 @@ choice HOST
 	default HOST_LINUX_ARM64 if "$(Q9_INSTALL_HOST)" = "LINUX_ARM64"
 	default HOST_WINDOWS if "$(Q9_INSTALL_HOST)" = "WINDOWS"
 	help
-	  The computer Q9 is installed on. It is detected; change it only to
-	  prepare an installation for another computer.
+	  The computer you work on with Q9. It is detected when the installer
+	  starts; change it only to prepare an installation for another
+	  computer. It decides which packages are used (Homebrew on macOS, apt
+	  on Debian/Ubuntu) and which emulators come ready-made.
 
 config HOST_MACOS_ARM64
 	bool "macOS, Apple silicon"
+	help
+	  A Mac with an M processor. Ready-made emulators (Q9-Flux) exist for it.
 config HOST_MACOS_X86_64
 	bool "macOS, Intel"
+	help
+	  A Mac with an Intel processor. Emulators are built from the sources.
 config HOST_LINUX_X86_64
 	bool "Linux x86_64"
+	help
+	  A PC with Linux, also Linux in WSL on Windows. Packages come from the
+	  package manager (apt, dnf ...); emulators are built from the sources.
 config HOST_LINUX_ARM64
 	bool "Linux arm64"
+	help
+	  Linux on ARM, e.g. a Raspberry Pi 4/5 or Linux on an ARM server.
+	  Emulators are built from the sources.
 config HOST_WINDOWS
 	bool "Windows"
+	help
+	  Windows itself (Git Bash, MSYS). Not finished yet: for now, use
+	  Linux in WSL and choose "Linux x86_64".
 endchoice
 
 config HOST_MACOS
@@ -44,6 +63,7 @@ choice LEVEL
 	prompt "What do you want?"
 	default LEVEL_TRY
 	help
+	  How much you want to install:
 	  Try: ready-made images and emulators; no compiler, no Homebrew, no Git.
 	  Development: as Try, plus the tools for the chosen targets; the images
 	  are built from the SDK sources (q9-sdk-<version>.zip, no Git).
@@ -51,10 +71,20 @@ choice LEVEL
 
 config LEVEL_TRY
 	bool "Try Q9: ready-made images"
+	help
+	  Download ready-made Q9 images for the chosen targets and the
+	  emulators to start them. Nothing is compiled; the quickest way to see Q9.
 config LEVEL_DEV
 	bool "Development system: cross and/or native"
+	help
+	  Write programs for Q9: installs the compilers for the chosen targets
+	  (on this computer: cross; on Q9 itself: native) and builds the images
+	  from the sources.
 config LEVEL_SDK
 	bool "SDK: all sources, all tools, all targets"
+	help
+	  For working on Q9 itself: all repositories with Git, every target,
+	  every tool. Needs the most space and time.
 	select TARGET_CB030
 	select TARGET_PIZERO
 	select TARGET_PI400
@@ -70,69 +100,114 @@ config LEVEL_BUILD
 
 menu "Targets"
 
+comment "The computers Q9 should run on: real boards or emulated machines."
+
 menuconfig TARGET_CB030
 	bool "68K CB030 (MC68030 board)"
+	help
+	  The CB030 board of Bill Shen with a Motorola 68030 - the classic
+	  OS-9 world. Image for the CompactFlash card and a ROM image.
 	default y
 if TARGET_CB030
 config CB030_EMULATOR
 	bool "Install the emulator (Q9-Flux-68k)"
 	default y
 	depends on HOST_HAS_FLUX_PACKAGE || LEVEL_BUILD
+	help
+	  Q9-Flux-68k emulates the CB030 board, so the image runs without the
+	  real board.
+
+	  Offered where it comes ready-made or the level builds it.
 endif
 
 menuconfig TARGET_PIZERO
 	bool "ARM32 Raspberry Pi Zero / Zero W"
+	help
+	  Raspberry Pi Zero and Zero W (ARM1176, 32 bit). Image for the SD card.
 if TARGET_PIZERO
 config PIZERO_EMULATOR
 	bool "Install the emulator (Q9-Flux, QEMU raspi0)"
 	default y
 	depends on HOST_HAS_FLUX_PACKAGE || LEVEL_BUILD
+	help
+	  Q9-Flux (QEMU raspi0) starts the Pi Zero image on this computer.
+
+	  Offered where it comes ready-made or the level builds it.
 endif
 
 menuconfig TARGET_PI400
 	bool "ARM64 Raspberry Pi 400"
+	help
+	  Raspberry Pi 400 (Cortex-A72, 64 bit). Image for the SD card.
 	default y
 if TARGET_PI400
 config PI400_EMULATOR
 	bool "Install the emulator (Q9-Flux, QEMU raspi4b)"
 	default y
 	depends on HOST_HAS_FLUX_PACKAGE || LEVEL_BUILD
+	help
+	  Q9-Flux (QEMU raspi4b with Pi 400 keyboard) starts the Pi 400 image
+	  on this computer.
+
+	  Offered where it comes ready-made or the level builds it.
 endif
 
 menuconfig TARGET_ARM64_VIRT
 	bool "ARM64 VIRT (emulator machine)"
+	help
+	  A machine that exists only in the emulator (QEMU virt). Fastest way
+	  to try Q9 on ARM64; also used to develop Q9 itself.
 if TARGET_ARM64_VIRT
 config ARM64_VIRT_EMULATOR
 	bool "Install the emulator (Q9-Flux, QEMU virt with DHF)"
 	default y
 	depends on HOST_HAS_FLUX_PACKAGE || LEVEL_BUILD
+	help
+	  Q9-Flux (QEMU virt with the host folder DHF) starts the VIRT image.
+
+	  Offered where it comes ready-made or the level builds it.
 endif
 
 menuconfig TARGET_X86_PC
 	bool "X86 PC"
+	help
+	  A PC with an x86 processor (32 bit), real or emulated.
 if TARGET_X86_PC
 config X86_PC_EMULATOR
 	bool "Install the emulator (QEMU i386 of the system)"
 	default y
 	depends on !HOST_WINDOWS
+	help
+	  QEMU of the system (Homebrew/apt, qemu-system-i386) starts the PC
+	  image.
 endif
 
 menuconfig TARGET_RV64_VIRT
 	bool "RV64 VIRT (emulator machine)"
+	help
+	  A RISC-V machine (64 bit) that exists only in the emulator (QEMU virt).
 if TARGET_RV64_VIRT
 config RV64_VIRT_EMULATOR
 	bool "Install the emulator (QEMU riscv64 of the system)"
 	default y
 	depends on !HOST_WINDOWS
+	help
+	  QEMU of the system (qemu-system-riscv64) starts the RV64 image.
 endif
 
 menuconfig TARGET_ESP32
 	bool "XTENSA ESP32"
+	help
+	  The ESP32 microcontroller of Espressif (Xtensa LX6). Image for the
+	  flash memory.
 if TARGET_ESP32
 config ESP32_EMULATOR
 	bool "Install the emulator (QEMU of Espressif)"
 	default y
 	depends on HOST_MACOS || HOST_LINUX
+	help
+	  The QEMU of Espressif (qemu-system-xtensa) starts the ESP32 image; the
+	  QEMU of Homebrew/apt cannot.
 endif
 
 endmenu
@@ -140,37 +215,53 @@ endmenu
 menu "Cross systems (on the host, for the chosen targets)"
 	visible if LEVEL_BUILD
 
-comment "Only systems with a compiler for this host are listed."
+comment "Compilers on this computer that build programs for the chosen targets."
+comment "Only those that exist for this computer are listed."
 
 config CROSS_68K
 	bool "68K (QCC)"
 	default y
 	depends on LEVEL_BUILD && TARGET_CB030
+	help
+	  QCC (the Q9 C compiler) with assembler and linker for the 68000 family.
+	  Built from the SDK sources.
 
 config CROSS_ARM32
 	bool "ARM32 (Arm GNU Toolchain)"
 	default y
 	depends on LEVEL_BUILD && TARGET_PIZERO
+	help
+	  Arm GNU Toolchain (arm-none-eabi-gcc) for the Pi Zero. macOS: Homebrew
+	  cask gcc-arm-embedded (asks for the administrator password); Linux: apt.
 
 config CROSS_ARM64
 	bool "ARM64 (QCC, LLVM/Clang)"
 	default y
 	depends on LEVEL_BUILD && (TARGET_PI400 || TARGET_ARM64_VIRT)
+	help
+	  QCC for ARM64 plus LLVM/Clang and lld (Homebrew or apt).
 
 config CROSS_X86
 	bool "X86 (QCC, LLVM/Clang)"
 	default y
 	depends on LEVEL_BUILD && TARGET_X86_PC
+	help
+	  QCC for x86 plus LLVM/Clang and lld (Homebrew or apt).
 
 config CROSS_RV64
 	bool "RV64 (LLVM/Clang)"
 	default y
 	depends on LEVEL_BUILD && TARGET_RV64_VIRT
+	help
+	  LLVM/Clang and lld for RISC-V (Homebrew or apt).
 
 config CROSS_XTENSA
 	bool "XTENSA (Espressif toolchain)"
 	default y
 	depends on LEVEL_BUILD && TARGET_ESP32 && (HOST_MACOS || HOST_LINUX)
+	help
+	  The Xtensa compiler of Espressif (xtensa-esp32-elf-gcc); installed by
+	  hand with ESP-IDF, the installer only checks for it.
 
 config NATIVE_DEV
 	bool "Q9 native: compiler on the Q9 system itself (layer DEV)"
@@ -178,12 +269,15 @@ config NATIVE_DEV
 	depends on LEVEL_BUILD && (TARGET_CB030 || TARGET_PI400 || TARGET_ARM64_VIRT)
 	help
 	  Adds the DEV layer (QCC, qmake, headers, libraries) to the images,
-	  so that Q9 compiles on the target itself. Exists for 68K and ARM64.
+	  so that Q9 compiles programs on the target itself, without another
+	  computer. Exists for 68K and ARM64 so far.
 
 endmenu
 
 menu "Microware compiler (68K, optional; not installed, only entered)"
 	visible if LEVEL_BUILD && TARGET_CB030
+
+comment "Only if you own a Microware compiler; Q9 itself does not need it."
 
 choice MICROWARE
 	prompt "Microware compiler"
@@ -196,40 +290,67 @@ choice MICROWARE
 
 config MICROWARE_NONE
 	bool "none"
+	help
+	  No Microware compiler; QCC builds everything.
 config MICROWARE_NATIVE_CC
 	bool "native Microware cc"
+	help
+	  The cc of Microware that runs on OS-9/Q9 itself.
 config MICROWARE_XCC
 	bool "XCC cross compiler (Windows; macOS/Linux with Wine)"
+	help
+	  The XCC cross compiler of Microware (a Windows program); on macOS and
+	  Linux it runs with Wine, which you set up yourself.
 endchoice
 
 config MICROWARE_PATH
 	string "Path of the Microware installation (MWOS)"
 	depends on MICROWARE_NATIVE_CC || MICROWARE_XCC
+	help
+	  The folder of your Microware installation, the one with OS9/ and
+	  DOS/ in it. It is entered as MWOS_HOST into ~/.config/q9/env.sh.
 
 endmenu
 
 menu "Extras"
 
+comment "Additions to the images and the tools."
+
 config EXTRA_GAMES
 	bool "Games (Q9-Games)"
+	help
+	  Games for Q9, added to the images.
 
 config EXTRA_DRIVEWIRE
 	bool "DriveWire server (files for /h0 and RV64 VIRT)"
+	help
+	  The DriveWire server of Boisy Pitre: Q9 reaches files on this computer
+	  as /h0; RV64 VIRT uses it to start.
 
 config EXTRA_MANPAGES
 	bool "Manual pages EN/DE"
 	default y
+	help
+	  The manual pages of the Q9 commands in English and German.
 
 endmenu
 
 menu "Settings"
 
+comment "Where Q9 is installed and which version."
+
 config INSTALL_DIR
 	string "Installation folder"
 	default "$(HOME)/Q9"
+	help
+	  Everything goes below this folder: Q9SDK/, the images in Q9-Dist/,
+	  the emulators. Enter it as a full path.
 
 config RELEASE
 	string "Q9 release (version or 'latest')"
 	default "latest"
+	help
+	  The Q9 version to download images and emulators of; "latest" is the
+	  newest published one.
 
 endmenu
