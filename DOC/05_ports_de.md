@@ -129,8 +129,10 @@ Regeln:
    seinen Rechner übersetzt, braucht dessen Kenndaten (Adressen,
    Speicherkarte). Sie liegen in `/dd/DEFS/PORT`, damit `DEV` nur von der
    Architektur abhängt.
-4. **Nur `MIN`** gibt es für `ARM32`, `RV32` und `XTENSA`. `X86` und `RV64`
-   bekommen `DEV`, sobald ihr nativer Compiler fertig ist.
+4. **Nur `MIN`** gibt es für `ARM32`, `RV32` und `XTENSA`. `ARM64` und `68K`
+   haben `DEV` (`qmake dev` in `Q9/<ARCH>`; bei 68K stammt sie aus dem Abbildbau
+   von `CB030`). `X86` und `RV64` bekommen `DEV`, sobald ihr nativer Compiler
+   fertig ist.
 5. **Verzeichnis oder Datenträger-Abbild.** Ist `/dd` ein Verzeichnis
    (SD-Karte des Pi, DriveWire, Host-Verzeichnis), werden die Schichten so
    benutzt, wie sie sind. Hat der Port eine Platte oder einen Flash (`PC`,
@@ -292,7 +294,7 @@ Modulformat wechselt dafür zu RWPI.
 
 | ARCH | Prozessortyp | Port | Art | Schichten | Stand |
 |---|---|---|---|---|---|
-| `68K` | `68030` | `CB030` | Board (auch Q9-Flux) | MIN, DEV | BSP (MIN), in Q9-Flux-68k getestet; eigenes Boot-ROM (Q9-Boot); Kernel mit QCC gebaut |
+| `68K` | `68030` | `CB030` | Board (auch Q9-Flux) | MIN, DEV | BSP (MIN), DEV-Schicht von 68K, in Q9-Flux-68k getestet (natives qcc); eigenes Boot-ROM (Q9-Boot); Kernel mit QCC gebaut |
 | `68K` | ? | `ATARI` | Board | MIN, DEV | geplant, Modell offen |
 | `68K` | `68030` | `MVME147` | Board | MIN, DEV | geplant |
 | `X86` | `386` | `PC` | Board (PC mit Legacy-BIOS, auch QEMU `pc`) | MIN | BSP, in QEMU getestet |

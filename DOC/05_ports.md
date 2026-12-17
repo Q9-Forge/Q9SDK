@@ -82,8 +82,9 @@ Q9-Dist/<ARCH>/<PORT>/
    the build.
 2. `DEV` is built once per architecture, `SDK` once in total; the distributions
    of the ports refer to them.
-3. `ARM32`, `RV32` and `XTENSA` get `MIN` only. `X86` and `RV64` get `DEV` once
-   their native compiler exists.
+3. `ARM32`, `RV32` and `XTENSA` get `MIN` only. `ARM64` and `68K` have `DEV`
+   (`qmake dev` in `Q9/<ARCH>`; on 68K it is taken from the image build of
+   `CB030`). `X86` and `RV64` get `DEV` once their native compiler exists.
 4. Where `/dd` is a directory (Pi SD card, DriveWire, host directory) the layers
    are used as they are. Ports with a disk or flash medium (`PC`, `CB030`,
    `XTENSA`) get the target `media`, which writes the unpacked layers into it.
@@ -192,7 +193,7 @@ GNU GCC; the Pi Zero BSP waits for the move of its module format to clang (`TGT-
 
 | ARCH | CPU type | Port | Kind | Layers | Status |
 |---|---|---|---|---|---|
-| `68K` | `68030` | `CB030` | board (also Q9-Flux) | MIN, DEV | BSP (MIN), tested in Q9-Flux-68k; own boot ROM (Q9-Boot); kernel built with QCC |
+| `68K` | `68030` | `CB030` | board (also Q9-Flux) | MIN, DEV | BSP (MIN), DEV layer of 68K, tested in Q9-Flux-68k (native qcc); own boot ROM (Q9-Boot); kernel built with QCC |
 | `68K` | ? | `ATARI` | board | MIN, DEV | planned, model open |
 | `68K` | `68030` | `MVME147` | board | MIN, DEV | planned |
 | `X86` | `386` | `PC` | board (legacy BIOS PC, also QEMU `pc`) | MIN | BSP, tested in QEMU |
