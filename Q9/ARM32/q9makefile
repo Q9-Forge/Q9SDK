@@ -1,0 +1,25 @@
+#-------------------------------------------------------------------------------------------------
+# File:        q9makefile
+#
+# Description: Architecture ARM32: builds the distributions of its ports.
+#              Targets other than help (boot, min, dist, zip, all, clean) run in every port below;
+#              qmake without a target lists them and the ports (DOC/05_ports.md).
+# Owner:       afoe
+# Version:     0.1
+#
+# Edition History:
+#   #  Date        Comments                                                         By
+#   -- ----------  ---------------------------------------------------------------  ---
+#   1  2026-12-17  First version                                                    afoe
+#-------------------------------------------------------------------------------------------------
+
+[global]
+SUBDIRS = PORTS
+
+help:
+	echo "Architecture ARM32"
+	echo "  qmake boot | min | media | dist | zip | all | clean    run the target in every port below"
+	echo "  qmake test     boot every port that has an emulator and check it"
+	echo "Ports:"
+	sh -c 'for f in `find . -mindepth 2 -name q9makefile | LC_ALL=C sort`; do grep -q "^PORT_NAME" "$f" || continue; d=${f#./}; d=${d%/q9makefile}; k=`sed -n "s/^PORT_KIND = //p" "$f"`; a=`sed -n "s/^PORT_ADDONS = //p" "$f"`; case "$a" in ""|none) a= ;; *) a=", add-on $a" ;; esac; printf "  %-30s %s%s\\n" "$d" "$k" "$a"; done'
+	echo "In a port folder, qmake lists the targets of that port."

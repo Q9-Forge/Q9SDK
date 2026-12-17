@@ -4,7 +4,7 @@
 #
 # Description: One launcher for all Q9 emulators. Without arguments it asks every emulator
 #              program it finds which architectures and configurations it offers and lists them:
-#              the Q9-Flux programs (q9.exe, flux-q9-arm64, flux-pi400) answer --q9-info, a stock
+#              the Q9-Flux programs (q9.exe, flux-q9-arm64, flux-pi400, flux-pizero) answer --q9-info, a stock
 #              QEMU is asked with -machine help. "q9emu ARCH/NAME [options]" starts that
 #              configuration: the RUN/run.sh of its distribution if there is one (the unpacked
 #              ZIP file in the current folder, --dist DIR, or $Q9_DIST/ARCH/NAME), else the
@@ -12,12 +12,13 @@
 #              Programs are looked for in ./EMU, beside q9emu, in $Q9SDK/DEVTOOLS/<host>/BIN, in
 #              $Q9_FLUX and $Q9E_QEMU, and in PATH; the first one found counts.
 # Owner:       afoe / cla
-# Version:     0.1
+# Version:     0.2
 #
 # Edition History:
 #   #  Date        Comments                                                         By
 #   -- ----------  ---------------------------------------------------------------  ---
 #   1  2026-12-16  First version                                                    cla
+#   2  2026-12-17  flux-pizero (ARM32/PIZERO)                                       afoe
 #-------------------------------------------------------------------------------------------------
 set -eu
 
@@ -78,7 +79,7 @@ find_prog() {
 #              --q9-info (an older build) is listed as ARCH/NAME "?".
 #-------------------------------------------------------------------------------------------------
 configs() {
-    for prog in q9.exe flux-q9-arm64 flux-pi400; do
+    for prog in q9.exe flux-q9-arm64 flux-pi400 flux-pizero; do
         case $prog in
             q9.exe) extra=${Q9_FLUX:+$Q9_FLUX/Q9-Flux-68k/build/macos/q9.exe} ;;
             *) extra=${Q9_FLUX:+$Q9_FLUX/Q9-Flux-PI400/bin/$prog} ;;
