@@ -440,7 +440,8 @@ def summary_lines(kconf, setup=True, width=76):
     if level == 'try':
         without = [name for sym, name, _, emu in TARGETS if on(kconf, sym) and not on(kconf, emu)]
         if without:
-            row('no emulator', ', '.join(without) + '  (none for this computer yet)')
+            row('no emulator', ', '.join(without) + '  (ready-made only for macOS, Apple'
+                ' silicon so far; Develop builds it here)')
     if setup and get('package'):
         lines += ['', 'To set up on this computer:']
         for value in get('package'):
