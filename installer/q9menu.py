@@ -4,16 +4,18 @@
 #
 # Description: Starts the menu of the Q9 installer: Kconfiglib's menuconfig (unchanged copy in
 #              kconfiglib/) with key hints of our own at the bottom, in plain words, and
-#              empty comments ("") shown as empty lines, without "(NEW)" marks.
+#              comments as plain text lines (no *** frame), empty comments ("") as empty
+#              lines, and no "(NEW)" marks.
 #              Usage (by q9install.sh): KCONFIG_CONFIG=.config python3 q9menu.py Kconfig
 # Owner:       afoe
-# Version:     0.2
+# Version:     0.3
 #
 # Edition History:
 #   #  Date        Comments                                                         By
 #   -- ----------  ---------------------------------------------------------------  ---
 #   1  2026-12-18  First version: own key hints                                     afoe
 #   2  2026-12-18  An empty comment shows as an empty line; no (NEW) marks          afoe
+#   3  2026-12-18  Comments as plain text, without the *** frame                    afoe
 #-------------------------------------------------------------------------------------------------
 import sys
 from pathlib import Path
@@ -35,6 +37,10 @@ def node_str(node, _orig=menuconfig._node_str):
     if node.item == kconfiglib.COMMENT and node.prompt and not node.prompt[0].strip():
         return ''
     text = _orig(node)
+    if node.item == kconfiglib.COMMENT:
+        # Kconfiglib frames comments with *** ... ***; here they are plain text lines
+        text = text.replace(' *** ', ' ', 1)
+        return text[:-4] if text.endswith(' ***') else text
     return text.replace(' (NEW)', '') if text.endswith(' (NEW)') else text
 
 

@@ -83,6 +83,11 @@ class InstallerMenuTest(unittest.TestCase):
         import q9menu
         self.assertTrue(any('[?] explain' in line for line in q9menu.KEY_HINTS))
         self.assertTrue(all(len(line) <= 80 for line in q9menu.KEY_HINTS))
+        kconf = menu('MACOS_ARM64')
+        q9menu.menuconfig._show_name = False   # set by the menu when it runs
+        texts = [q9menu.node_str(n) for n in kconf.node_iter() if n.item == kconfiglib.COMMENT]
+        self.assertTrue(texts and not any('***' in t for t in texts))
+        self.assertIn('', texts)
 
     def test_host_defaults_to_the_detected_one(self):
         for host in q9config.HOSTS:
