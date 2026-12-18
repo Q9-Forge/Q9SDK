@@ -13,7 +13,8 @@ sudo apt update && sudo apt install -y curl && curl -fsSL https://raw.githubuser
 ```
 
 ```sh
-./q9install.sh                  # Menü, Zusammenfassung, danach env
+./q9install.sh                  # Assistent (eine Frage je Seite), nach „Install now? Y“ env
+./q9install.sh expert           # Expertenmodus: ganzes Menü, Zusammenfassung, env (q9 menu --expert)
 ./q9install.sh menuconfig       # nur das Menü
 ./q9install.sh profiles         # fertige Auswahlen in configs/
 ./q9install.sh defconfig sdk    # eine davon übernehmen
@@ -26,9 +27,10 @@ python3 installer/test_install.py
 | Datei | Zweck |
 |---|---|
 | `Kconfig` | das Menü, jede Zeile mit Hilfetext (`?`), jeder Abschnitt mit einem Satz oben: Entwicklungsrechner (dieser nativ, weitere vorbereitet), Stufe, Targets mit Emulator, Cross-Systeme, Q9 nativ, Microware-Pfad, Extras, Einstellungen |
-| `q9.sh` | der Befehl `q9` (Starter in `~/Q9/bin`, von `env` geschrieben): `q9 menu`, `summary`, `install`, `doctor`, `setup`, `emu`, `update`, `env`, `sdk`, `help` |
+| `q9.sh` | der Befehl `q9` (Starter in `~/Q9/bin`, von `env` geschrieben): `q9 menu [--expert]`, `summary`, `install`, `doctor`, `setup`, `emu`, `update`, `env`, `sdk`, `help` |
+| `q9wizard.py` | der Assistent: Was soll es sein, Zielsysteme, Entwicklungsrechner, Microware (nur SDK, wird gesucht), Extras, Zusammenfassung |
 | `q9menu.py` | startet das Menü (menuconfig von Kconfiglib) mit verständlicher Tastenleiste |
-| `q9config.py` | übernimmt ein Profil, gibt Zusammenfassung und Plan aus; enthält die Tabelle der Pakete je Cross-System und Host |
+| `q9config.py` | übernimmt ein Profil, gibt Zusammenfassung und Plan aus; enthält die Tabelle der Pakete je Cross-System und Host (`q9config.py hosts`), sucht die Microware-Installation |
 | `configs/` | Profile: `try_all`, `dev_arm`, `sdk` |
 | `kconfiglib/` | Kconfiglib 14.1.0 (`kconfiglib.py`, `menuconfig.py`), ISC-Lizenz (`LICENSE.txt`) |
 | `test_install.py` | Tests der Menüregeln, der Profile und des Plans |

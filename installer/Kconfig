@@ -1,7 +1,9 @@
 # Q9 installer menu (Kconfig, read with Kconfiglib). DOC/07_installer_de.md.
-# Order agreed on 2026-12-17: development computers (this one native first and fixed, then
-# cross-development DEVTOOLS for others, none ticked; 2026-12-18), level, targets (each with emulator),
-# cross systems (only those with a compiler on the host), Q9 native, Microware path, extras.
+# Two ways to fill it in: the step-by-step wizard (q9wizard.py, the normal way; pages agreed
+# with Andreas on 2026-12-18) and this whole menu as the expert mode (q9 menu --expert).
+# Order of the menu: development computers (this one native first and fixed, then others,
+# none ticked), level, targets (each with emulator), cross systems (only those with a
+# compiler on the host), Q9 native, Microware compilers, extras, settings.
 # q9install.sh sets Q9_INSTALL_HOST (and Q9_INSTALL_HOST_NAME) to the detected computer
 # before it starts the menu.
 # Every line has a help text ([?] in the menu); every menu starts with a comment that says
@@ -357,41 +359,33 @@ config NATIVE_DEV
 
 endmenu
 
-menu "Microware compiler (68K, optional; not installed, only entered)"
+menu "Microware compilers (68K, optional; not installed, only entered)"
 	visible if LEVEL_BUILD && TARGET_CB030
 
-comment "Only if you own a Microware compiler; Q9 itself does not need it."
+comment "Only if you own one; Q9 itself does not need them."
 
-choice MICROWARE
-	prompt "Microware compiler"
-	default MICROWARE_NONE
-	depends on LEVEL_BUILD && TARGET_CB030
-	help
-	  The Microware compilers are not part of Q9 and are not installed.
-	  If you have your own copy, its path is entered into the compiler
-	  and qmake configuration (MWOS).
-
-config MICROWARE_NONE
-	bool "none"
-	help
-	  No Microware compiler; QCC builds everything.
 config MICROWARE_NATIVE_CC
 	bool "native Microware cc"
+	depends on LEVEL_BUILD && TARGET_CB030
 	help
-	  The cc of Microware that runs on OS-9/Q9 itself.
+	  The cc of Microware that runs on OS-9/Q9 itself. It is not part of Q9
+	  and is not installed; the installer looks for your Microware
+	  installation (MWOS) and enters its path.
 config MICROWARE_XCC
 	bool "XCC cross compiler (Windows; macOS/Linux with Wine)"
+	depends on LEVEL_BUILD && TARGET_CB030
 	help
 	  The XCC cross compiler of Microware (a Windows program); on macOS and
-	  Linux it runs with Wine, which you set up yourself.
-endchoice
+	  Linux it runs with Wine, which you set up yourself. It is not
+	  installed; the installer looks for it and enters its path.
 
 config MICROWARE_PATH
 	string "Path of the Microware installation (MWOS)"
 	depends on MICROWARE_NATIVE_CC || MICROWARE_XCC
 	help
-	  The folder of your Microware installation, the one with OS9/ and
-	  DOS/ in it. It is entered as MWOS_HOST into ~/.config/q9/env.sh.
+	  The folder of your Microware installation, the one with OS9/ (and for
+	  XCC DOS/BIN/xcc.exe) in it. The wizard finds it by itself where it can;
+	  it is entered as MWOS_HOST into ~/.config/q9/env.sh.
 
 endmenu
 
@@ -401,14 +395,16 @@ comment "Additions to the images and the tools."
 
 config EXTRA_GAMES
 	bool "Games (Q9-Games)"
+	default LEVEL_SDK
 	help
 	  Games for Q9, added to the images.
 
 config EXTRA_DRIVEWIRE
-	bool "DriveWire server (files for /h0 and RV64 VIRT)"
+	bool "DriveWire server"
+	default LEVEL_SDK
 	help
-	  The DriveWire server of Boisy Pitre: Q9 reaches files on this computer
-	  as /h0; RV64 VIRT uses it to start.
+	  The DriveWire server of Boisy Pitre: Q9 reaches disks and files on
+	  this computer through it.
 
 config EXTRA_MANPAGES
 	bool "Manual pages EN/DE"
