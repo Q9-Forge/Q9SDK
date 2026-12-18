@@ -88,7 +88,9 @@ Host einen passenden Compiler gibt – und optional die Microware-Compiler.
 
 ```
 Q9 Installation
-├── Entwicklungsrechner  (dieser Rechner „nativ“, immer dabei; weitere „vorbereitet für“)
+├── Entwicklungsrechner (DEVTOOLS)
+│     DEVTOOLS für diesen Rechner (natives OS):   -*- erkannt, zuerst, fest
+│     zusätzlich Cross-Development-DEVTOOLS für:  [ ] weitere Rechner, keiner vorbelegt
 │     ( ) macOS arm64  ( ) macOS x86_64  ( ) Linux x86_64  ( ) Linux arm64  ( ) Windows
 │
 ├── Stufe
@@ -191,8 +193,9 @@ Ohne SDK sucht `run.sh` die Emulatoren in `EMU/` (das tut es heute schon).
    wenn sie von MIT abweicht.
 8. **Windows:** `q9env.ps1` gibt es schon; Installer für Windows als eigener späterer Schritt.
 9. **Entwicklungsrechner:** geklärt (18.12.) – Mehrfachauswahl. Dieser Rechner ist erkannt,
-   als „nativ“ markiert und immer dabei; weitere („vorbereitet für …“, nicht „Cross“, das
-   meint die Zielsysteme) bekommen ihre Q9-Werkzeuge in `DEVTOOLS/<Rechner>/BIN`, damit
+   steht als „natives OS“ zuerst und ist fest gewählt; darunter mit Abstand die
+   Cross-Development-DEVTOOLS für weitere Rechner, anfangs keiner gewählt (Andreas 18.12.).
+   Diese bekommen ihre Q9-Werkzeuge in `DEVTOOLS/<Rechner>/BIN`, damit
    ein gemeinsam genutztes SDK auch dort läuft. Pakete, Emulatoren und Cross-Compiler
    richtet der Installer nur für diesen Rechner ein; Cross-Systeme erscheinen nur mit
    verfügbarem Compiler hier.
