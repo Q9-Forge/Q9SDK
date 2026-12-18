@@ -87,6 +87,7 @@ class InstallerMenuTest(unittest.TestCase):
         q9menu.menuconfig._show_name = False   # set by the menu when it runs
         texts = [q9menu.node_str(n) for n in kconf.node_iter() if n.item == kconfiglib.COMMENT]
         self.assertTrue(texts and not any('***' in t for t in texts))
+        self.assertTrue(all(t == '' or t.startswith(q9menu.HEADING) for t in texts))
         self.assertIn('', texts)
 
     def test_host_defaults_to_the_detected_one(self):
