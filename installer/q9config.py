@@ -167,7 +167,7 @@ def gaps(kconf, host_name):
 #-------------------------------------------------------------------------------------------------
 # Function:    find_mwos
 # Description: Look for a Microware installation (MWOS): MWOS_HOST, xcc in PATH (its folder
-#              DOS/BIN lies in MWOS), then the usual places, also below Wine and WSL.
+#              DOS/BIN lies in MWOS), Wine drive M:, then the usual places, also Wine and WSL.
 # Parameter:   bool xcc                              the installation must have XCC
 #              list places                           folders to try (tests); None: the usual
 # Return:      str                                   the folder, or '' when none was found
@@ -189,11 +189,12 @@ def find_mwos(xcc=False, places=None):
             found = shutil.which(name)
             if found:
                 places.append(str(Path(found).resolve().parents[2]))
-        places += [home / 'MWOS', '/opt/MWOS', '/usr/local/MWOS',
+        # Wine drive M: is the usual place of MWOS for XCC (EXT_DRIVE=M, MWOS='M:')
+        places += [home / '.wine' / 'dosdevices' / 'm:', home / 'MWOS', '/opt/MWOS', '/usr/local/MWOS',
                    home / '.wine' / 'drive_c' / 'MWOS', '/c/MWOS', '/mnt/c/MWOS', 'C:/MWOS']
     for place in places:
         if place and fits(place):
-            return str(place)
+            return str(Path(place).resolve())
     return ''
 
 

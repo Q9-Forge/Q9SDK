@@ -353,12 +353,19 @@ class WizardTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             mwos = Path(tmp, 'MWOS')
             (mwos / 'OS9').mkdir(parents=True)
-            self.assertEqual(q9config.find_mwos(places=['', mwos]), str(mwos))
+            self.assertEqual(q9config.find_mwos(places=['', mwos]), str(mwos.resolve()))
             self.assertEqual(q9config.find_mwos(xcc=True, places=[mwos]), '')
             (mwos / 'DOS' / 'BIN').mkdir(parents=True)
             (mwos / 'DOS' / 'BIN' / 'xcc.exe').write_text('')
-            self.assertEqual(q9config.find_mwos(xcc=True, places=[mwos]), str(mwos))
+            self.assertEqual(q9config.find_mwos(xcc=True, places=[mwos]), str(mwos.resolve()))
+            # Wine drive M: is a link to the folder: the real folder is entered
+            drive = Path(tmp, 'm:')
+            drive.symlink_to(mwos)
+            self.assertEqual(q9config.find_mwos(places=[drive]), str(mwos.resolve()))
             old = os.environ.get('MWOS_HOST')
+            old_home, old_path = os.environ['HOME'], os.environ['PATH']
+            os.environ['HOME'] = tmp          # no Wine drive M: or ~/MWOS of this computer
+            os.environ['PATH'] = '/usr/bin:/bin'
             try:
                 # found: no page for the folder, the path goes into the .config
                 os.environ['MWOS_HOST'] = str(mwos)
@@ -370,8 +377,8 @@ class WizardTest(unittest.TestCase):
                 self.assertNotIn('mwpath', w.pages())
                 w.apply()
                 steps = q9config.plan(w.kconf)
-                self.assertIn(('microware', f'native cc:{mwos}'), steps)
-                self.assertIn(('microware', f'XCC:{mwos}'), steps)
+                self.assertIn(('microware', f'native cc:{mwos.resolve()}'), steps)
+                self.assertIn(('microware', f'XCC:{mwos.resolve()}'), steps)
                 # not found: the folder is asked, and the page stays while one types
                 os.environ['MWOS_HOST'] = str(Path(tmp, 'none'))
                 w = self.wizard()
@@ -383,6 +390,7 @@ class WizardTest(unittest.TestCase):
                 self.assertIn('mwpath', w.pages())
                 self.assertEqual(w.step()[0], 4)
             finally:
+                os.environ['HOME'], os.environ['PATH'] = old_home, old_path
                 if old is None:
                     os.environ.pop('MWOS_HOST', None)
                 else:
