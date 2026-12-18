@@ -412,6 +412,7 @@ def summary_lines(kconf, setup=True, width=76):
              'You get:']
 
     def row(label, text, indent=14):
+        indent = max(indent, len(label) + 4)
         lines.extend(textwrap.wrap(text, width, initial_indent=f'  {label:10}  ',
                                    subsequent_indent=' ' * indent) or [f'  {label}'])
 
