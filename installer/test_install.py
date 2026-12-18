@@ -364,7 +364,7 @@ class WizardTest(unittest.TestCase):
             self.assertEqual(q9config.find_mwos(places=[drive]), str(mwos.resolve()))
             old = os.environ.get('MWOS_HOST')
             old_home, old_path = os.environ['HOME'], os.environ['PATH']
-            os.environ['HOME'] = tmp          # no Wine drive M: or ~/MWOS of this computer
+            os.environ['HOME'] = str(Path(tmp, 'home'))   # no Wine drive M:, no ~/MWOS
             os.environ['PATH'] = '/usr/bin:/bin'
             try:
                 # found: no page for the folder, the path goes into the .config
