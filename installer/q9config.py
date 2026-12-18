@@ -191,7 +191,9 @@ def find_mwos(xcc=False, places=None):
                 places.append(str(Path(found).resolve().parents[2]))
         # Wine drive M: is the usual place of MWOS for XCC (EXT_DRIVE=M, MWOS='M:')
         places += [home / '.wine' / 'dosdevices' / 'm:', home / 'MWOS', '/opt/MWOS', '/usr/local/MWOS',
-                   home / '.wine' / 'drive_c' / 'MWOS', '/c/MWOS', '/mnt/c/MWOS', 'C:/MWOS']
+                   home / '.wine' / 'drive_c' / 'MWOS', '/c/MWOS', '/mnt/c/MWOS', 'C:/MWOS',
+                   # drive M: itself on Windows (Git Bash /m, WSL /mnt/m)
+                   'M:/', '/m', '/mnt/m']
     for place in places:
         if place and fits(place):
             return str(Path(place).resolve())
