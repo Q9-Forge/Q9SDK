@@ -102,8 +102,20 @@ run on the host are separate **add-on packages**, one per host, built by
 | `drivewire` | DriveWire server for ports with a DriveWire drive |
 
 `qmake flux` in `DEVTOOLS/` builds `flux` (texts: `DEVTOOLS/ADDON_FLUX.md`); `qmake install`
-copies the programs to `DEVTOOLS/<host>/BIN`. For now the package needs the Homebrew
-libraries the programs link (`REQUIRES.txt`); a self-contained package is planned.
+copies the programs to `DEVTOOLS/<host>/BIN`. The package is self-contained: the libraries
+the programs load are in its `lib/` (`REQUIRES.txt` says what the system must have).
+
+The Mac builds `flux` for every development computer (`DEVTOOLS/q9host.sh`):
+
+```sh
+qmake flux                      # this computer
+qmake -DHOST=LINUX_X86_64 flux  # Linux x86_64 / LINUX_ARM64: in Docker (DEVTOOLS/q9host-linux.Dockerfile)
+qmake -DHOST=MACOS_X86_64 flux  # Intel Mac: under Rosetta, with the Intel Homebrew in /usr/local
+qmake flux-all                  # all of them; qmake devtools / devtools-all likewise for QCC & co.
+```
+
+The Linux packages are built on Debian 12 (glibc 2.36) and run without further packages, e.g.
+in WSL; the window uses X11 or Wayland. Windows follows.
 
 1. A stock QEMU is not shipped; `PORT_REQUIRES` names it and `INSTALL.md` says
    how to install it (package manager). Only what we build ourselves goes into
