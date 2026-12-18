@@ -88,7 +88,9 @@ compiler on this host – and optionally the Microware compilers.
 
 ```
 Q9 installation
-├── Development computers (this one "native", always included; others "prepared for")
+├── Development computers (DEVTOOLS)
+│     DEVTOOLS for this computer (native OS):     -*- detected, first, fixed
+│     in addition, cross-development DEVTOOLS:    [ ] other computers, none ticked
 │     ( ) macOS arm64  ( ) macOS x86_64  ( ) Linux x86_64  ( ) Linux arm64  ( ) Windows
 │
 ├── Level
@@ -191,8 +193,9 @@ Without the SDK, `run.sh` looks for the emulators in `EMU/` (it does so today).
    from MIT.
 8. **Windows:** `q9env.ps1` exists; an installer for Windows is a separate later step.
 9. **Development computers:** settled (2026-12-18) – multiple choice. This computer is
-   detected, marked "native" and always included; others ("prepared for …", not "cross",
-   which means the target systems) get their Q9 tools in `DEVTOOLS/<computer>/BIN`, so that
+   detected, comes first as "native OS" and is fixed; below it, after a gap, the
+   cross-development DEVTOOLS for other computers, none ticked at first (Andreas
+   2026-12-18). Those get their Q9 tools in `DEVTOOLS/<computer>/BIN`, so that
    a shared SDK works there too. Packages, emulators and cross compilers are set up for
    this computer only; cross systems appear only with a compiler available here.
 10. **Emulators in flux:** X86, RV64 and ESP32 run on the system QEMU today (Homebrew or

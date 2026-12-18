@@ -7,7 +7,7 @@
 #              the profiles in configs/ and the package plan per host. Runs without a terminal.
 #              Usage: python3 installer/test_install.py
 # Owner:       afoe
-# Version:     0.7
+# Version:     0.8
 #
 # Edition History:
 #   #  Date        Comments                                                         By
@@ -19,6 +19,7 @@
 #   5  2026-12-18  Help text on every line, a comment atop every menu, key hints     afoe
 #   6  2026-12-18  Development computers: native always, prepared ones; comment width afoe
 #   7  2026-12-18  The command q9: launcher, PATH, q9 sdk/help, removed again        afoe
+#   8  2026-12-18  Native computer first and fixed, others below, none ticked       afoe
 #-------------------------------------------------------------------------------------------------
 import os
 import shutil
@@ -88,16 +89,28 @@ class InstallerMenuTest(unittest.TestCase):
             kconf = menu(host)
             self.assertTrue(on(kconf, 'HOST_' + host), host)
             self.assertEqual(q9config.host(kconf), host)
-            # this computer cannot be switched off; the others are offered, not ticked
-            self.assertEqual(kconf.syms['HOST_' + host].visibility, 0)
+            # this computer comes first and cannot be switched off (-*-); the others are
+            # offered below it, none ticked
+            native = kconf.syms['HOST_' + host]
+            self.assertEqual(native.assignable, (2,))
+            self.assertTrue(native.nodes[0].prompt and kconfiglib.expr_value(native.nodes[0].prompt[1]))
+            self.assertIn('(this computer)', native.nodes[0].prompt[0])
             for other in q9config.HOSTS:
                 if other != host:
+                    sym = kconf.syms['HOST_' + other]
                     self.assertFalse(on(kconf, 'HOST_' + other))
-                    self.assertEqual(kconf.syms['HOST_' + other].visibility, 2)
+                    self.assertEqual(sym.visibility, 2)
+                    self.assertFalse(kconfiglib.expr_value(sym.nodes[0].prompt[1]))
+            # native entries come before the others in the menu
+            names = [n.item.name for n in kconf.node_iter()
+                     if isinstance(n.item, kconfiglib.Symbol) and n.item.name.startswith('HOST_')
+                     and n.prompt and kconfiglib.expr_value(n.prompt[1])]
+            self.assertEqual(names[0], 'HOST_' + host)
 
     def test_prepared_hosts(self):
         kconf = menu('MACOS_ARM64', 'CONFIG_HOST_LINUX_X86_64=y', 'CONFIG_HOST_WINDOWS=y',
                      '# CONFIG_HOST_MACOS_ARM64 is not set')
+        self.assertTrue(on(kconf, 'HOST_NATIVE_DEVTOOLS'))
         self.assertEqual(q9config.host(kconf), 'MACOS_ARM64')
         self.assertTrue(on(kconf, 'HOST_MACOS_ARM64'))
         self.assertEqual(q9config.prepared_hosts(kconf), ['LINUX_X86_64', 'WINDOWS'])

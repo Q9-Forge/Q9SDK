@@ -1,5 +1,6 @@
 # Q9 installer menu (Kconfig, read with Kconfiglib). DOC/07_installer_de.md.
-# Order agreed on 2026-12-17: development computers (this one native, others prepared), level, targets (each with emulator),
+# Order agreed on 2026-12-17: development computers (this one native first and fixed, then
+# cross-development DEVTOOLS for others, none ticked; 2026-12-18), level, targets (each with emulator),
 # cross systems (only those with a compiler on the host), Q9 native, Microware path, extras.
 # q9install.sh sets Q9_INSTALL_HOST (and Q9_INSTALL_HOST_NAME) to the detected computer
 # before it starts the menu.
@@ -10,62 +11,107 @@ mainmenu "Q9 installation"
 
 comment "Choose what to install. [?] explains the selected line."
 
-menu "Development computers"
+menu "Development computers (DEVTOOLS)"
 
-comment "Which computers will work with this SDK?"
-comment "This one always; ticked ones get their Q9 tools as well."
-comment "This computer (native): $(Q9_INSTALL_HOST_NAME)"
-comment "Prepared for, in addition:"
+comment "DEVTOOLS for this computer (native OS):"
 
 config HOST_MACOS_ARM64
-	bool "macOS, Apple silicon" if !HOST_IS_MACOS_ARM64
-	default HOST_IS_MACOS_ARM64
+	bool "macOS, Apple silicon  (this computer)" if HOST_IS_MACOS_ARM64
 	help
 	  A Mac with an M processor. Ready-made emulators (Q9-Flux) exist for it.
-	  This computer is always included (native); another one gets the Q9
-	  tools built for it, so that the SDK can be shared (for example on an
-	  external disk) and used there too.
+	  This is the computer the installer runs on: its DEVTOOLS (QCC, qmake,
+	  the Q9 tools) are always installed, so the entry cannot be switched off.
 
 config HOST_MACOS_X86_64
-	bool "macOS, Intel" if !HOST_IS_MACOS_X86_64
-	default HOST_IS_MACOS_X86_64
+	bool "macOS, Intel  (this computer)" if HOST_IS_MACOS_X86_64
 	help
 	  A Mac with an Intel processor. Emulators are built from the sources.
-	  This computer is always included (native); another one gets the Q9
-	  tools built for it, so that the SDK can be shared (for example on an
-	  external disk) and used there too.
+	  This is the computer the installer runs on: its DEVTOOLS (QCC, qmake,
+	  the Q9 tools) are always installed, so the entry cannot be switched off.
 
 config HOST_LINUX_X86_64
-	bool "Linux x86_64" if !HOST_IS_LINUX_X86_64
-	default HOST_IS_LINUX_X86_64
+	bool "Linux x86_64  (this computer)" if HOST_IS_LINUX_X86_64
 	help
 	  A PC with Linux, also Linux in WSL on Windows. Packages come from the
 	  package manager (apt, dnf ...); emulators are built from the sources.
-	  This computer is always included (native); another one gets the Q9
-	  tools built for it, so that the SDK can be shared (for example on an
-	  external disk) and used there too.
+	  This is the computer the installer runs on: its DEVTOOLS (QCC, qmake,
+	  the Q9 tools) are always installed, so the entry cannot be switched off.
 
 config HOST_LINUX_ARM64
-	bool "Linux arm64" if !HOST_IS_LINUX_ARM64
-	default HOST_IS_LINUX_ARM64
+	bool "Linux arm64  (this computer)" if HOST_IS_LINUX_ARM64
 	help
 	  Linux on ARM, e.g. a Raspberry Pi 4/5 or Linux on an ARM server.
 	  Emulators are built from the sources.
-	  This computer is always included (native); another one gets the Q9
-	  tools built for it, so that the SDK can be shared (for example on an
-	  external disk) and used there too.
+	  This is the computer the installer runs on: its DEVTOOLS (QCC, qmake,
+	  the Q9 tools) are always installed, so the entry cannot be switched off.
 
 config HOST_WINDOWS
-	bool "Windows" if !HOST_IS_WINDOWS
-	default HOST_IS_WINDOWS
+	bool "Windows  (this computer)" if HOST_IS_WINDOWS
 	help
 	  Windows itself (Git Bash, MSYS). Not finished yet: for now, use
 	  Linux in WSL and choose "Linux x86_64".
-	  This computer is always included (native); another one gets the Q9
-	  tools built for it, so that the SDK can be shared (for example on an
-	  external disk) and used there too.
+	  This is the computer the installer runs on: its DEVTOOLS (QCC, qmake,
+	  the Q9 tools) are always installed, so the entry cannot be switched off.
+
+comment ""
+comment ""
+comment "In addition, cross-development DEVTOOLS for other computers"
+comment "(none is ticked at first):"
+
+config HOST_MACOS_ARM64
+	bool "macOS, Apple silicon" if !HOST_IS_MACOS_ARM64
+	help
+	  A Mac with an M processor. Ready-made emulators (Q9-Flux) exist for it.
+	  Another computer: its DEVTOOLS are built here as well (into
+	  DEVTOOLS/<computer>/BIN), so that this SDK can be shared, for example on
+	  an external disk, and used there too.
+
+config HOST_MACOS_X86_64
+	bool "macOS, Intel" if !HOST_IS_MACOS_X86_64
+	help
+	  A Mac with an Intel processor. Emulators are built from the sources.
+	  Another computer: its DEVTOOLS are built here as well (into
+	  DEVTOOLS/<computer>/BIN), so that this SDK can be shared, for example on
+	  an external disk, and used there too.
+
+config HOST_LINUX_X86_64
+	bool "Linux x86_64" if !HOST_IS_LINUX_X86_64
+	help
+	  A PC with Linux, also Linux in WSL on Windows. Packages come from the
+	  package manager (apt, dnf ...); emulators are built from the sources.
+	  Another computer: its DEVTOOLS are built here as well (into
+	  DEVTOOLS/<computer>/BIN), so that this SDK can be shared, for example on
+	  an external disk, and used there too.
+
+config HOST_LINUX_ARM64
+	bool "Linux arm64" if !HOST_IS_LINUX_ARM64
+	help
+	  Linux on ARM, e.g. a Raspberry Pi 4/5 or Linux on an ARM server.
+	  Emulators are built from the sources.
+	  Another computer: its DEVTOOLS are built here as well (into
+	  DEVTOOLS/<computer>/BIN), so that this SDK can be shared, for example on
+	  an external disk, and used there too.
+
+config HOST_WINDOWS
+	bool "Windows" if !HOST_IS_WINDOWS
+	help
+	  Windows itself (Git Bash, MSYS). Not finished yet: for now, use
+	  Linux in WSL and choose "Linux x86_64".
+	  Another computer: its DEVTOOLS are built here as well (into
+	  DEVTOOLS/<computer>/BIN), so that this SDK can be shared, for example on
+	  an external disk, and used there too.
 
 endmenu
+
+# This computer's DEVTOOLS are always there: it shows as -*- (fixed) in the menu.
+config HOST_NATIVE_DEVTOOLS
+	bool
+	default y
+	select HOST_MACOS_ARM64 if HOST_IS_MACOS_ARM64
+	select HOST_MACOS_X86_64 if HOST_IS_MACOS_X86_64
+	select HOST_LINUX_X86_64 if HOST_IS_LINUX_X86_64
+	select HOST_LINUX_ARM64 if HOST_IS_LINUX_ARM64
+	select HOST_WINDOWS if HOST_IS_WINDOWS
 
 # The computer the installer runs on (detected by q9install.sh), and its family. Packages,
 # emulators and cross compilers are set up for this one only.
