@@ -2,21 +2,21 @@
 #-------------------------------------------------------------------------------------------------
 # File:        q9install.sh
 #
-# Description: Q9 installer (DOC/07_installer.md). Detects the host, then runs the menu
-#              (Kconfig, read with the Kconfiglib copy in installer/kconfiglib) and keeps
-#              the choice in a .config file. Step 1 of the installer: the menu, ready-made
-#              profiles and a summary of the choice; installing (packages, sources, images,
-#              emulators) follows in later steps.
-#              Usage: q9install.sh [menuconfig | summary | defconfig NAME | profiles | env | host]
-#              Without a command: menuconfig, summary, then env: q9env.sh is entered into the
-#              start file of the shell (.zshrc, .bashrc ...), so new shells find the tools.
-#              env --remove takes it out again.
+# Description: Q9 installer (DOC/07_installer.md). Detects the host, then asks step by step
+#              (installer/q9wizard.py: one question per page) and keeps the choice in a
+#              .config file (Kconfig, read with the Kconfiglib copy in installer/kconfiglib).
+#              Usage: q9install.sh [expert | menuconfig | summary | defconfig NAME | profiles
+#                                   | env | host]
+#              Without a command: the wizard; after "Install now? Y" env: q9env.sh is entered
+#              into the start file of the shell (.zshrc, .bashrc ...), so new shells find the
+#              tools; then q9setup.sh apply, once it exists. env --remove takes env out again.
+#              expert: the whole menu (menuconfig) with every option, then summary and env.
 #              Environment: Q9_INSTALL_CONFIG (default: .config beside this script), Q9_INSTALL_HOST (detected).
 #              Needs Python 3 with curses; when it is missing the installer offers to set it
 #              up (apt-get, dnf, zypper, pacman, apk, brew; sudo when not root). Q9_YES=1
 #              answers such questions with yes. Start from the web: q9get.sh.
 # Owner:       afoe
-# Version:     0.6
+# Version:     0.7
 #
 # Edition History:
 #   #  Date        Comments                                                         By
@@ -27,6 +27,7 @@
 #   4  2026-12-18  env: q9env.sh into the shell start file, after the menu as well   afoe
 #   5  2026-12-18  Menu through q9menu.py (key hints in plain words), a note first   afoe
 #   6  2026-12-18  Q9_INSTALL_HOST_NAME for the menu (development computers)       afoe
+#   7  2026-12-18  The wizard is the normal way; the menu is the expert mode        afoe
 #-------------------------------------------------------------------------------------------------
 set -eu
 here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
@@ -133,7 +134,7 @@ export Q9_INSTALL_HOST
 command=${1:-}
 case "$command" in
     help|-h|--help|-\?)
-        sed -n 's/^# Description: //p; s/^#              //p' "$0" | sed -n '1,13p'
+        sed -n 's/^# Description: //p; s/^#              //p' "$0" | sed -n '1,14p'
         ;;
     host)
         echo "$Q9_INSTALL_HOST"
@@ -160,15 +161,27 @@ case "$command" in
         shift
         cd "$install_dir" && kconfig q9config.py env "$@"
         ;;
-    "")
+    expert)
         need_python
-        echo "Q9 installer: the menu opens now. Arrow keys move, Enter opens or chooses,"
-        echo "[?] explains the selected line, Q quits and asks whether to save."
+        echo "Q9 installer, expert mode: the whole menu. Arrow keys move, Enter opens or"
+        echo "chooses, [?] explains the selected line, Q quits and asks whether to save."
         [ -t 0 ] && [ "${Q9_YES:-0}" != 1 ] && { printf 'Press Enter to start ... '; read -r _; }
         (cd "$install_dir" && kconfig q9menu.py Kconfig)
         (cd "$install_dir" && kconfig q9config.py summary)
         [ -f "$config" ] || exit 0
         cd "$install_dir" && kconfig q9config.py env
+        ;;
+    "")
+        need_python
+        (cd "$install_dir" && kconfig q9wizard.py) || exit 0
+        (cd "$install_dir" && kconfig q9config.py env)
+        if grep -q '|apply|' "$here/q9setup.sh" 2>/dev/null; then
+            exec sh "$here/q9setup.sh" apply
+        fi
+        echo
+        echo "Your choice is saved in $config."
+        echo "Setting it up (q9setup.sh apply) is the next step of the installer and not"
+        echo "there yet; q9 summary shows the choice, q9 menu changes it."
         ;;
     *)
         echo "q9install: unknown command $command (help: q9install.sh help)" >&2

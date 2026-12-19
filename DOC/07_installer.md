@@ -14,7 +14,8 @@ One guided way to Q9 for everyone:
 - **Develop:** tools, sources, building the images yourself.
 - **Mixed:** decided per target – e.g. CB030 as a ready-made image, Pi 400 built yourself.
 
-The choice is made once in a menu (`menuconfig`). After that the installer does the rest:
+The choice is made once in a wizard, one question per page (section 4a; every
+setting in the menu `menuconfig`, section 4). After that the installer does the rest:
 installing packages (`brew`, `apt`), fetching repositories (`git clone`), building images
 (`qmake`) or downloading ready-made ones, setting up emulators.
 
@@ -29,10 +30,11 @@ q9install.sh
   │  2. Python 3 with curses present? otherwise set it up after asking
   │     (apt-get, dnf, zypper, pacman, apk, brew; sudo when not root)
   ▼
-q9install.sh menuconfig  (Kconfiglib, a menu like the Linux kernel's; no qmake needed)
-  │  writes .config
+q9install.sh  (wizard installer/q9wizard.py, one question per page; section 4a)
+  │  writes .config after "Install now? Y"
+  │  expert mode: q9 menu --expert = q9install.sh expert (menuconfig, every setting)
   ▼
-q9install.sh env  (right after the menu, without asking; built)
+q9install.sh env  (right after the wizard, without asking; built)
   │  enters q9env.sh into the start file of the shell (.zshrc; .bashrc, on the Mac
   │  .bash_profile; else .profile): every new shell has Q9SDK and the SDK tools in
   │  PATH. What follows from the choice (llvm of Homebrew, the Microware path
@@ -79,7 +81,25 @@ Already there:
 - `q9doctor.sh` checks tools and repositories, `q9setup.sh` builds DEVTOOLS – both without
   downloads and without sudo. They are extended, not replaced.
 
-## 4. Menu (Kconfig)
+## 4a. Wizard (the normal way)
+
+Agreed with Andreas on 2026-12-18, page by page. One question per page, [Esc] goes back;
+the whole menu tree (section 4) is the expert mode `q9 menu --expert`.
+
+| Page | Question | for |
+|---|---|---|
+| 1 | What do you want? – Try Q9 / Develop / SDK (preselected: Try Q9) | all |
+| 2 | Which computers should Q9 run on? – targets, CB030 and Pi 400 preselected; emulators come with them, without a question | Try, Develop (SDK: all) |
+| 3 | Which computers do you develop on? – this computer on top and fixed, others to choose, none ticked; plus "Also on Q9 itself" (SDK: preselected). Cross compilers follow from the targets | Develop, SDK |
+| 4 | Which Microware compilers do you own? – native cc and XCC, both can be ticked. The installation (MWOS) is looked for (MWOS_HOST, xcc in PATH, ~/MWOS, Wine, WSL); the folder is asked only when nothing is found | SDK |
+| 5 | Extras – manual pages (preselected), games, DriveWire server (SDK: all) | all |
+| 6 | Summary, "Install now? [Y/n]" – n goes back to page 1, the answers stay | all |
+
+The installation folder and the release are in the expert mode only. The summary names, per
+development computer, what it cannot get (e.g. "Windows: no X86, XTENSA compiler"), from the
+table `PACKAGES` in `installer/q9config.py`; `q9config.py hosts` shows that table.
+
+## 4. Menu (Kconfig, expert mode)
 
 Agreed with Andreas on 2026-12-17: first the development computers (this one detected
 and native, others by choice; changed on 2026-12-18), then

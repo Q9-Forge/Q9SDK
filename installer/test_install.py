@@ -4,10 +4,12 @@
 #
 # Description: Tests of the Q9 installer menu (Kconfig) and of q9config.py: host defaults,
 #              levels, cross systems only where the host has a compiler, the Microware path,
-#              the profiles in configs/ and the package plan per host. Runs without a terminal.
+#              the profiles in configs/ and the package plan per host, the wizard (its pages
+#              and answers, without a screen), gaps per development computer, the search for
+#              a Microware installation. Runs without a terminal.
 #              Usage: python3 installer/test_install.py
 # Owner:       afoe
-# Version:     0.8
+# Version:     0.9
 #
 # Edition History:
 #   #  Date        Comments                                                         By
@@ -20,6 +22,7 @@
 #   6  2026-12-18  Development computers: native always, prepared ones; comment width afoe
 #   7  2026-12-18  The command q9: launcher, PATH, q9 sdk/help, removed again        afoe
 #   8  2026-12-18  Native computer first and fixed, others below, none ticked       afoe
+#   9  2026-12-18  Wizard pages and answers, gaps, find_mwos, new summary           afoe
 #-------------------------------------------------------------------------------------------------
 import os
 import shutil
@@ -198,8 +201,8 @@ class InstallerMenuTest(unittest.TestCase):
                                     str(profile)], check=True, capture_output=True, env=env)
                     out = subprocess.run([sys.executable, str(HERE / 'q9config.py'), 'summary'],
                                          check=True, capture_output=True, text=True, env=env)
-                    self.assertIn('This computer: macOS, Apple silicon (native)', out.stdout)
-                    self.assertIn('Targets:', out.stdout)
+                    self.assertIn('This computer:  macOS, Apple silicon', out.stdout)
+                    self.assertIn('You get:', out.stdout)
 
     def test_q9install_script(self):
         root = HERE.parent
@@ -260,6 +263,172 @@ class InstallerMenuTest(unittest.TestCase):
             # An archive without a Q9 SDK is refused
             self.assertEqual(get(Path(tmp, 'new'), empty).returncode, 2)
             self.assertFalse((Path(tmp, 'new') / 'Kconfig').exists())
+
+
+class WizardTest(unittest.TestCase):
+    """q9wizard.py: the pages agreed on 2026-12-18 and what they write into the .config."""
+
+    def wizard(self, host='MACOS_ARM64', *settings):
+        import q9wizard
+        return q9wizard.Wizard(menu(host, *settings))
+
+    def walk(self, w):
+        pages = []
+        w.page = 'level'
+        while True:
+            pages.append(w.page)
+            if w.page == 'summary':
+                return pages
+            w.go(1)
+
+    def test_pages_per_level(self):
+        w = self.wizard()
+        self.assertEqual(w.level, 'try')
+        self.assertEqual(self.walk(w), ['level', 'targets', 'extras', 'summary'])
+        w.set_level('dev')
+        self.assertEqual(self.walk(w), ['level', 'targets', 'hosts', 'extras', 'summary'])
+        w.set_level('sdk')
+        self.assertEqual(self.walk(w), ['level', 'hosts', 'microware', 'extras', 'summary'])
+        self.assertEqual(w.step(), (5, 5))
+
+    def test_try_defaults_and_save(self):
+        w = self.wizard()
+        self.assertEqual(w.targets, {'TARGET_CB030', 'TARGET_PI400'})
+        self.assertEqual(w.extras, {'EXTRA_MANPAGES'})
+        w.page = 'targets'
+        w.toggle('TARGET_ESP32')
+        with tempfile.TemporaryDirectory() as tmp:
+            w.save(f'{tmp}/.config')
+            text = Path(tmp, '.config').read_text()
+        self.assertIn('CONFIG_LEVEL_TRY=y', text)
+        self.assertIn('CONFIG_TARGET_ESP32=y', text)
+        self.assertIn('# CONFIG_TARGET_X86_PC is not set', text)
+        for sym, _ in q9config.CROSS:
+            self.assertNotIn(f'CONFIG_{sym}=y', text)
+
+    def test_at_least_one_target(self):
+        w = self.wizard()
+        w.page = 'targets'
+        w.toggle('TARGET_CB030')
+        w.toggle('TARGET_PI400')
+        self.assertTrue(w.can_go_on())
+
+    def test_develop_hosts(self):
+        w = self.wizard('MACOS_ARM64')
+        w.set_level('dev')
+        w.page = 'hosts'
+        title, items, _ = w.content()
+        self.assertEqual(items[0][:3], ('MACOS_ARM64', 'macOS, Apple silicon   (this computer)',
+                                        'fixed'))
+        self.assertTrue(all(not item[3] for item in items[1:] if item[2] == 'check'))
+        w.toggle('MACOS_ARM64')                       # this computer cannot be taken out
+        w.toggle('WINDOWS')
+        w.toggle('NATIVE_DEV')
+        w.apply()
+        self.assertTrue(on(w.kconf, 'HOST_MACOS_ARM64'))
+        self.assertEqual(q9config.prepared_hosts(w.kconf), ['WINDOWS'])
+        self.assertTrue(on(w.kconf, 'NATIVE_DEV'))
+        self.assertTrue(on(w.kconf, 'CROSS_68K') and on(w.kconf, 'CROSS_ARM64'))
+        # "Also on Q9 itself" only where a DEV layer exists
+        w.page = 'targets'
+        w.toggle('TARGET_CB030')
+        w.toggle('TARGET_PI400')
+        w.toggle('TARGET_X86_PC')
+        w.page = 'hosts'
+        self.assertNotIn('NATIVE_DEV', [item[0] for item in w.content()[1]])
+
+    def test_sdk_presets_and_back(self):
+        w = self.wizard()
+        w.set_level('sdk')
+        self.assertTrue(w.native_dev)
+        self.assertEqual(w.extras, {sym for sym, _ in __import__('q9wizard').EXTRAS})
+        w.apply()
+        for sym, *_ in q9config.TARGETS:
+            self.assertTrue(on(w.kconf, sym), sym)
+        w.set_level('dev')
+        self.assertFalse(w.native_dev)
+        self.assertEqual(w.extras, {'EXTRA_MANPAGES'})
+
+    def test_microware_found_or_asked(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            mwos = Path(tmp, 'MWOS')
+            (mwos / 'OS9').mkdir(parents=True)
+            self.assertEqual(q9config.find_mwos(places=['', mwos]), str(mwos.resolve()))
+            self.assertEqual(q9config.find_mwos(xcc=True, places=[mwos]), '')
+            (mwos / 'DOS' / 'BIN').mkdir(parents=True)
+            (mwos / 'DOS' / 'BIN' / 'xcc.exe').write_text('')
+            self.assertEqual(q9config.find_mwos(xcc=True, places=[mwos]), str(mwos.resolve()))
+            # Wine drive M: is a link to the folder: the real folder is entered
+            drive = Path(tmp, 'm:')
+            drive.symlink_to(mwos)
+            self.assertEqual(q9config.find_mwos(places=[drive]), str(mwos.resolve()))
+            old = os.environ.get('MWOS_HOST')
+            old_home, old_path = os.environ['HOME'], os.environ['PATH']
+            os.environ['HOME'] = str(Path(tmp, 'home'))   # no Wine drive M:, no ~/MWOS
+            os.environ['PATH'] = '/usr/bin:/bin'
+            try:
+                # found: no page for the folder, the path goes into the .config
+                os.environ['MWOS_HOST'] = str(mwos)
+                w = self.wizard()
+                w.set_level('sdk')
+                w.page = 'microware'
+                w.toggle('MICROWARE_NATIVE_CC')
+                w.toggle('MICROWARE_XCC')
+                self.assertNotIn('mwpath', w.pages())
+                w.apply()
+                steps = q9config.plan(w.kconf)
+                self.assertIn(('microware', f'native cc:{mwos.resolve()}'), steps)
+                self.assertIn(('microware', f'XCC:{mwos.resolve()}'), steps)
+                # not found: the folder is asked, and the page stays while one types
+                os.environ['MWOS_HOST'] = str(Path(tmp, 'none'))
+                w = self.wizard()
+                w.set_level('sdk')
+                w.microware = {'MICROWARE_XCC'}
+                w.page = 'mwpath'
+                self.assertIn('mwpath', w.pages())
+                w.mw_path = tmp
+                self.assertIn('mwpath', w.pages())
+                self.assertEqual(w.step()[0], 4)
+            finally:
+                os.environ['HOME'], os.environ['PATH'] = old_home, old_path
+                if old is None:
+                    os.environ.pop('MWOS_HOST', None)
+                else:
+                    os.environ['MWOS_HOST'] = old
+
+    def test_gaps_in_the_summary(self):
+        w = self.wizard('MACOS_ARM64')
+        w.set_level('dev')
+        w.targets = {'TARGET_ESP32', 'TARGET_X86_PC', 'TARGET_PI400'}
+        w.hosts = {'WINDOWS'}
+        w.page = 'summary'
+        lines = w.content()[2]
+        text = '\n'.join(lines)
+        self.assertIn('This computer:  macOS, Apple silicon', text)
+        self.assertIn('Windows               no X86, XTENSA compiler\n', text)
+        self.assertIn('no emulator for X86 PC, XTENSA ESP32', text)
+        self.assertIn('all there', text)
+        self.assertEqual(q9config.gaps(w.kconf, 'MACOS_ARM64'), [])
+        steps = q9config.plan(w.kconf)
+        self.assertIn(('missing', 'WINDOWS:no X86, XTENSA compiler'), steps)
+        # Try: no devtools; targets without an emulator here are named
+        w = self.wizard('WINDOWS')
+        w.targets = {'TARGET_X86_PC'}
+        w.page = 'summary'
+        text = '\n'.join(w.content()[2])
+        self.assertNotIn('devtools', text)
+        self.assertIn('no emulator  X86 PC', text)
+
+    def test_screen_texts(self):
+        import q9wizard
+        self.assertTrue(all(len(h) <= 78 for h in q9wizard.HINTS.values()))
+        self.assertEqual(dict(q9wizard.EXTRAS)['EXTRA_DRIVEWIRE'], 'DriveWire server')
+        w = self.wizard()
+        for page in ('level', 'targets', 'hosts', 'microware', 'mwpath', 'extras'):
+            w.page = page
+            title, items, note = w.content()
+            for line in [title, *note, *(item[1] for item in items)]:
+                self.assertLessEqual(len(line) + 8, 80, line)
 
 
 class InstallerEnvironmentTest(unittest.TestCase):

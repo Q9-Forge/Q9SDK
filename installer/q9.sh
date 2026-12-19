@@ -6,7 +6,7 @@
 #              puts a small launcher "q9" into <installation folder>/bin (default ~/Q9/bin),
 #              enters that folder into PATH and lets the launcher run this file with Q9SDK set
 #              to the SDK it was installed from.
-#                q9 menu            the installer menu, then summary and environment
+#                q9 menu [--expert] the installer, step by step (--expert: every option)
 #                q9 summary         what is chosen and what will be set up
 #                q9 install         set up the choice (q9setup.sh apply)
 #                q9 doctor [...]    check this computer (q9doctor.sh)
@@ -17,13 +17,14 @@
 #                q9 sdk             print the folder of the SDK, e.g. cd "$(q9 sdk)"
 #                q9 help            this text (also: q9 without a command, q9 -?)
 # Owner:       afoe
-# Version:     0.2
+# Version:     0.3
 #
 # Edition History:
 #   #  Date        Comments                                                         By
 #   -- ----------  ---------------------------------------------------------------  ---
 #   1  2026-12-18  First version                                                    afoe
 #   2  2026-12-18  Help with the SDK folder; also for q9 without a command, q9 -?   afoe
+#   3  2026-12-18  q9 menu: the wizard; q9 menu --expert: the whole menu            afoe
 #-------------------------------------------------------------------------------------------------
 set -eu
 
@@ -41,7 +42,11 @@ command=${1:-help}
 [ "$#" -gt 0 ] && shift
 case "$command" in
     menu)
-        exec sh "$Q9SDK/q9install.sh" ;;
+        case "${1:-}" in
+            "") exec sh "$Q9SDK/q9install.sh" ;;
+            --expert) exec sh "$Q9SDK/q9install.sh" expert ;;
+            *) echo "usage: q9 menu [--expert]" >&2; exit 2 ;;
+        esac ;;
     summary)
         exec sh "$Q9SDK/q9install.sh" summary ;;
     env)
