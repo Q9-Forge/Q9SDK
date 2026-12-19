@@ -153,9 +153,21 @@ Sie werden von `DEVTOOLS/q9makefile` gebaut und tragen die Namen der
 | `drivewire` | DriveWire-Server für Ports mit DriveWire-Laufwerk |
 
 `flux` baut `qmake flux` in `DEVTOOLS/` (Texte: `DEVTOOLS/ADDON_FLUX_de.md`);
-`qmake install` legt die Programme nach `DEVTOOLS/<host>/BIN`. Vorerst braucht
-das Paket die Homebrew-Bibliotheken, mit denen die Programme gebunden sind
-(`REQUIRES.txt`); ein eigenständiges Paket ist geplant.
+`qmake install` legt die Programme nach `DEVTOOLS/<host>/BIN`. Das Paket ist
+eigenständig: Die Bibliotheken der Programme liegen in seinem `lib/`
+(`REQUIRES.txt` sagt, was das System haben muss).
+
+Der Mac baut `flux` für alle Entwicklungsrechner (`DEVTOOLS/q9host.sh`):
+
+```sh
+qmake flux                      # dieser Rechner
+qmake -DHOST=LINUX_X86_64 flux  # Linux x86_64 / LINUX_ARM64: in Docker (DEVTOOLS/q9host-linux.Dockerfile)
+qmake -DHOST=MACOS_X86_64 flux  # Intel-Mac: unter Rosetta, mit dem Intel-Homebrew in /usr/local
+qmake flux-all                  # alle; qmake devtools / devtools-all ebenso für QCC & Co.
+```
+
+Die Linux-Pakete entstehen auf Debian 12 (glibc 2.36) und laufen ohne weitere Pakete,
+z. B. in WSL; das Fenster nutzt X11 oder Wayland. Windows folgt.
 
 Regeln:
 
