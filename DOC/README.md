@@ -12,3 +12,4 @@ version and a detailed German one (`_de`).
 | 4 Interfaces kernel – I/O manager – file managers | to follow (draft in `Q9-OS/ioman/docs`) | folgt |
 | 5 Ports, BSP and distributions | [05_ports.md](05_ports.md) | [05_ports_de.md](05_ports_de.md) |
 | 6 Hardware abstraction (HAL) | [06_hal.md](06_hal.md) | [06_hal_de.md](06_hal_de.md) |
+| Architecture ideas (concept) | [IDEAS.md](IDEAS.md) | [IDEAS_de.md](IDEAS_de.md) |
