@@ -16,6 +16,10 @@
 /Q9/*/DEFS/QCC/*
 !/Q9/*/DEFS/QCC/README.md
 
+# Output of the image builds (q9setup.sh) and of the equality check per producer
+/DIST/
+/Q9/*/CMDS_BY/*/
+
 # Choice of the installer menu (q9install.sh)
 /.config
 __pycache__/
